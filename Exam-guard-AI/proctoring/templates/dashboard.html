@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AI Proctor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .welcome-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+        .header-section {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .welcome-text {
+            font-size: 2rem;
+            font-weight: 600;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .start-exam-btn {
+            background: linear-gradient(45deg, #00ff88, #00ccff);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+        }
+        .start-exam-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 255, 136, 0.4);
+        }
+        .rules-section {
+            padding: 40px;
+        }
+        .rules-title {
+            text-align: center;
+            color: #333;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        .rules-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-radius: 2px;
+        }
+        .rules-container {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .rule-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        .rule-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        .rule-icon {
+            font-size: 1.5rem;
+            color: #667eea;
+            margin-right: 15px;
+            min-width: 30px;
+            text-align: center;
+        }
+        .rule-content {
+            flex: 1;
+        }
+        .rule-title {
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+        }
+        .rule-description {
+            color: #666;
+            line-height: 1.6;
+            margin: 0;
+        }
+        .footer-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            text-align: center;
+            border-radius: 0 0 20px 20px;
+            color: #666;
+        }
+        .warning-highlight {
+            color: #dc3545;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="welcome-card">
+            <!-- Header Section -->
+            <div class="header-section">
+                <div>
+                    <h1 class="welcome-text">Welcome, {{ user.first_name }}!</h1>
+                    <p class="mb-0 mt-2">Ready to start your exam? Please review the rules below.</p>
+                </div>
+                <button id="start-exam-btn" class="start-exam-btn">
+                    <i class="fas fa-play-circle me-2"></i>Start Exam
+                </button>
+            </div>
+
+            <!-- Rules Section -->
+            <div class="rules-section">
+                <h2 class="rules-title">
+                    <i class="fas fa-shield-alt me-2"></i>Important Rules for Online Exam
+                </h2>
+                
+                <div class="rules-container">
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-laptop"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title">Device and Internet</div>
+                            <p class="rule-description">Ensure your device is fully charged or connected to a reliable power source and has a stable, high-speed internet connection for the entire duration of the exam.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title">Webcam and Microphone</div>
+                            <p class="rule-description">Keep your webcam and microphone turned on at all times. These are mandatory for real-time monitoring during the exam.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title">No Unauthorized Tabs or Devices</div>
+                            <p class="rule-description">Refrain from opening additional browser tabs, applications, or using external devices such as phones, smartwatches, or notes during the session.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-user-circle"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title">Stay in Frame</div>
+                            <p class="rule-description">Ensure your face is clearly visible in the webcam frame throughout the exam. Avoid looking away from the screen frequently.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-volume-mute"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title">Quiet and Distraction-Free Environment</div>
+                            <p class="rule-description">Select a quiet location where you won't be interrupted. Background noise or distractions may lead to your session being flagged.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title">Individual Effort Only</div>
+                            <p class="rule-description">The examination is strictly individual. Any form of collaboration or communication with others is prohibited.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-eye"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title">Behavior Monitoring</div>
+                            <p class="rule-description">Be aware that AI systems and live proctors may monitor your activity, including webcam and microphone feeds. Suspicious activities will be flagged for review.</p>
+                        </div>
+                    </div>
+
+                    <div class="rule-item">
+                        <div class="rule-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="rule-content">
+                            <div class="rule-title warning-highlight">Consequences of Rule Violations</div>
+                            <p class="rule-description">Any violation of these rules, including misconduct or suspicious behavior, may lead to immediate termination of your exam session, invalidation of your results, and possible disciplinary action.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Section -->
+            <div class="footer-section">
+                <p class="mb-0">&copy; 2025 AI Proctor. All rights reserved.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('start-exam-btn').addEventListener('click', function () {
+            window.location.href = '/exam'; // Replace with your actual exam start URL
+        });
+    </script>
+</body>
+</html>

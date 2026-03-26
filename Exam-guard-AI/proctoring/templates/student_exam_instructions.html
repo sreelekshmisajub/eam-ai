@@ -1,0 +1,157 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="surface-card mb-4">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">{{ exam.exam_name }}</h2>
+                    <p class="section-note">Read the instructions carefully before moving to identity verification.</p>
+                </div>
+                <span class="status-pill {% if exam_row.can_start %}success{% else %}warning{% endif %}">{{ exam_row.status_label }}</span>
+            </div>
+            <div class="p-4 pt-3">
+                {% if not verification_status.can_take_exams %}
+                    <div class="alert alert-{% if verification_status.level == 'danger' %}danger{% elif verification_status.level == 'warning' %}warning{% else %}secondary{% endif %} border-0">
+                        <strong>Admin verification required:</strong> {{ verification_status.message }}
+                    </div>
+                {% endif %}
+                <div class="alert alert-info border-0">
+                    {{ exam.instructions|default:"Camera must remain ON, tab switching is prohibited, and all actions are monitored by the AI invigilator." }}
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-4">
+                        <div class="list-row h-100">
+                            <div class="text-muted small mb-1">Department</div>
+                            <div class="fw-bold">{{ exam_row.department_name }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="list-row h-100">
+                            <div class="text-muted small mb-1">Teacher</div>
+                            <div class="fw-bold">{{ exam_row.teacher_name }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="list-row h-100">
+                            <div class="text-muted small mb-1">Duration</div>
+                            <div class="fw-bold">{{ exam.duration }} minutes</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <h3 class="fw-bold fs-5 mb-3">Exam Rules</h3>
+                    <div class="list-stack">
+                        {% for item in rules_summary %}
+                            <div class="list-row d-flex align-items-center gap-3">
+                                <span class="status-pill primary"><i class="fas fa-shield-halved"></i></span>
+                                <div>{{ item }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">System Readiness</h2>
+                    <p class="section-note">Check browser permissions before the identity step.</p>
+                </div>
+            </div>
+            <div class="p-4 pt-3">
+                <div class="list-stack mb-4">
+                    <div class="list-row">
+                        <div class="d-flex justify-content-between gap-3">
+                            <div>
+                                <div class="fw-bold">Browser support</div>
+                                <div class="text-muted small" id="browser-note">Checking browser capabilities...</div>
+                            </div>
+                            <span class="status-pill neutral" id="browser-status">Pending</span>
+                        </div>
+                    </div>
+                    <div class="list-row">
+                        <div class="d-flex justify-content-between gap-3">
+                            <div>
+                                <div class="fw-bold">Camera access</div>
+                                <div class="text-muted small" id="camera-note">Camera permission will be requested.</div>
+                            </div>
+                            <span class="status-pill neutral" id="camera-status">Pending</span>
+                        </div>
+                    </div>
+                    <div class="list-row">
+                        <div class="d-flex justify-content-between gap-3">
+                            <div>
+                                <div class="fw-bold">Microphone access</div>
+                                <div class="text-muted small" id="mic-note">Microphone permission will be requested.</div>
+                            </div>
+                            <span class="status-pill neutral" id="mic-status">Pending</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if exam_row.start_dt %}
+                    <div class="small text-muted mb-4">Scheduled start: {{ exam_row.start_label }}</div>
+                {% endif %}
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="button" class="btn btn-outline-primary rounded-pill px-3" id="check-btn">Run Readiness Check</button>
+                    <a href="{% if can_proceed_to_verification %}{% url 'student_exam_verify' exam.id %}{% else %}{% url 'student_profile' %}{% endif %}" class="btn btn-primary rounded-pill px-3 {% if not exam_row.can_start or not can_proceed_to_verification %}disabled{% endif %}" id="continue-btn" {% if not exam_row.can_start or not can_proceed_to_verification %}aria-disabled="true"{% endif %}>{% if can_proceed_to_verification %}Continue to Verification{% else %}Admin Approval Required{% endif %}</a>
+                </div>
+                {% if not can_proceed_to_verification %}
+                    <div class="small text-muted mt-3">The Exam Cell must approve your uploaded college ID proof before you can begin this exam.</div>
+                {% elif not exam_row.can_start %}
+                    <div class="small text-muted mt-3">Identity verification becomes available once the exam window opens.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const canStartExam = {{ exam_row.can_start|yesno:"true,false" }};
+
+    function setStatus(prefix, ok, message) {
+        const badge = document.getElementById(`${prefix}-status`);
+        const note = document.getElementById(`${prefix}-note`);
+        badge.className = `status-pill ${ok ? 'success' : 'danger'}`;
+        badge.textContent = ok ? 'Ready' : 'Blocked';
+        note.textContent = message;
+    }
+
+    async function runReadinessCheck() {
+        const continueBtn = document.getElementById('continue-btn');
+        try {
+            const supportsMedia = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+            setStatus('browser', supportsMedia, supportsMedia ? 'Secure browser features are available.' : 'This browser cannot access required exam devices.');
+            if (!supportsMedia) {
+                continueBtn.classList.add('disabled');
+                return;
+            }
+
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            setStatus('camera', true, 'Camera permission granted.');
+            setStatus('mic', true, 'Microphone permission granted.');
+            stream.getTracks().forEach((track) => track.stop());
+            if (canStartExam) {
+                continueBtn.classList.remove('disabled');
+                continueBtn.removeAttribute('aria-disabled');
+            }
+        } catch (error) {
+            setStatus('camera', false, 'Camera access was denied or unavailable.');
+            setStatus('mic', false, 'Microphone access was denied or unavailable.');
+            document.getElementById('continue-btn').classList.add('disabled');
+        }
+    }
+
+    document.getElementById('check-btn').addEventListener('click', runReadinessCheck);
+    document.addEventListener('DOMContentLoaded', runReadinessCheck);
+</script>
+{% endblock %}

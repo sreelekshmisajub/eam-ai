@@ -1,0 +1,125 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Registered Students</div>
+            <div class="summary-value">{{ nav_stats.students }}</div>
+            <div class="summary-foot">Total candidate accounts</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Departments Represented</div>
+            <div class="summary-value">{{ department_count }}</div>
+            <div class="summary-foot">Student departments currently enrolled</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">With Exam History</div>
+            <div class="summary-value">{{ completed_students }}</div>
+            <div class="summary-foot">Students with at least one completed attempt</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Watchlist</div>
+            <div class="summary-value">{{ watchlist_students }}</div>
+            <div class="summary-foot">Students with malpractice warnings</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">ID Verified</div>
+            <div class="summary-value">{{ verified_students }}</div>
+            <div class="summary-foot">Students approved by Exam Cell</div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Student Management</h2>
+            <p class="section-note">Review accounts, exam history, and malpractice exposure per student.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table table-admin">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Student ID</th>
+                        <th>Department</th>
+                        <th>Year / Semester</th>
+                        <th>ID Verification</th>
+                        <th>Completed</th>
+                        <th>Ongoing</th>
+                        <th>Average Score</th>
+                        <th>Warnings</th>
+                        <th>Last Exam</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in students %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ row.student.name }}</div>
+                            <div class="text-muted small">{{ row.student.email }}</div>
+                        </td>
+                        <td>{{ row.student.student_id|default:row.student.registration_id|default:"Not assigned" }}</td>
+                        <td>{{ row.student.department.name|default:"Not assigned" }}</td>
+                        <td>{{ row.student.academic_stage|default:"Not provided" }}</td>
+                        <td>
+                            <span class="status-pill {% if row.student.id_proof_status == 'approved' %}success{% elif row.student.id_proof_status == 'pending' %}warning{% elif row.student.id_proof_status == 'rejected' %}danger{% else %}neutral{% endif %}">
+                                {{ row.verification_label }}
+                            </span>
+                        </td>
+                        <td>{{ row.completed_count }}</td>
+                        <td>{{ row.ongoing_count }}</td>
+                        <td>{{ row.avg_score }}%</td>
+                        <td>
+                            <span class="status-pill {% if row.warning_count > 3 %}danger{% elif row.warning_count > 0 %}warning{% else %}success{% endif %}">
+                                {{ row.warning_count }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if row.last_attempt %}
+                            <div class="fw-semibold">{{ row.last_attempt.exam_name }}</div>
+                            <div class="text-muted small">{{ row.last_attempt.get_status_display }}</div>
+                            {% else %}
+                            <span class="text-muted">No attempts</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-flex justify-content-end flex-wrap gap-2">
+                                <a href="{% url 'admin_student_verification' %}?status={{ row.student.id_proof_status }}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                                    Verify ID
+                                </a>
+                                <a href="{% url 'report_page' row.student.id %}" class="btn btn-outline-primary btn-sm rounded-pill">
+                                    View Report
+                                </a>
+                                <form method="post" action="{% url 'delete_student' row.student.id %}" class="d-inline" onsubmit="return confirm('Remove {{ row.student.name|escapejs }} from the website? This will also remove the linked student login.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">
+                                        Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="11" class="empty-state">No student records are available yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

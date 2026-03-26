@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Results - ExamGuard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f5f7fb;
+        }
+
+        .page-shell {
+            max-width: 980px;
+            margin: 40px auto;
+        }
+
+        .result-card {
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+        }
+    </style>
+</head>
+<body>
+    <div class="container page-shell">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h3 mb-1">Your Results</h1>
+                <p class="text-muted mb-0">Completed exam attempts and scores.</p>
+            </div>
+            <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+
+        <div class="card result-card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Exam</th>
+                                <th>Score</th>
+                                <th>Correct Answers</th>
+                                <th>Completed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in exams %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold">{{ exam.exam_name }}</div>
+                                    <div class="small text-muted">{{ exam.description|default:"General Subject" }}</div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold {% if exam.percentage_score >= 40 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ exam.percentage_score|default:0 }}%
+                                    </span>
+                                </td>
+                                <td>{{ exam.correct_answers }}/{{ exam.total_questions }}</td>
+                                <td>{{ exam.completed_at|date:"M d, Y H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">No completed exams yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

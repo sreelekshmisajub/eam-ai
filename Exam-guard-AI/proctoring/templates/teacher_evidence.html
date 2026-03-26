@@ -1,0 +1,96 @@
+{% extends "teacher_base.html" %}
+
+{% block content %}
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#edf7ff; color:#2563eb;">
+            <i class="fas fa-images"></i>
+        </div>
+        <p class="metric-number">{{ image_total }}</p>
+        <p class="metric-label">Captured images</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff3df; color:#c97d0b;">
+            <i class="fas fa-volume-high"></i>
+        </div>
+        <p class="metric-number">{{ audio_total }}</p>
+        <p class="metric-label">Audio evidence clips</p>
+    </div>
+</div>
+
+<div class="surface-card mb-4">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Image Evidence</h3>
+            <p class="section-note">Latest time-stamped frames captured during suspicious events.</p>
+        </div>
+    </div>
+    <div class="card-body-tight">
+        {% if image_records %}
+            <div class="thumb-grid">
+                {% for record in image_records %}
+                    <div class="thumb-card">
+                        <a href="{{ record.image.url }}" target="_blank">
+                            <img src="{{ record.image.url }}" alt="Evidence for {{ record.event.student.name }}">
+                        </a>
+                        <div class="thumb-copy">
+                            <div class="fw-bold">{{ record.event.student.name|default:"Unknown student" }}</div>
+                            <div class="small muted-copy">{{ record.event.exam.exam_name|default:"Exam session" }}</div>
+                            <div class="small mt-2">{{ record.event.event_type|default:"unknown"|title }} | {{ record.timestamp }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">No image evidence has been captured yet.</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Audio Evidence</h3>
+            <p class="section-note">Captured audio anomalies linked to malpractice events.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Exam</th>
+                        <th>Violation</th>
+                        <th>Audio</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in audio_records %}
+                        <tr>
+                            <td>{{ record.event.student.name|default:"Unknown" }}</td>
+                            <td>{{ record.event.exam.exam_name|default:"Exam session" }}</td>
+                            <td>{{ record.event.event_type|default:"audio_anomaly"|title }}</td>
+                            <td>
+                                {% if record.audio %}
+                                    <audio controls preload="none" style="max-width:220px;">
+                                        <source src="{{ record.audio.url }}">
+                                    </audio>
+                                {% else %}
+                                    <span class="muted-copy">No clip file available</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ record.timestamp }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No audio evidence is stored for this teacher yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

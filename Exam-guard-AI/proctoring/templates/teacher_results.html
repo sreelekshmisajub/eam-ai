@@ -1,0 +1,162 @@
+{% extends "teacher_base.html" %}
+
+{% block content %}
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#edf7ff; color:#2563eb;">
+            <i class="fas fa-list-check"></i>
+        </div>
+        <p class="metric-number">{{ total_completed_count }}</p>
+        <p class="metric-label">Total completed attempts</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff3df; color:#c97d0b;">
+            <i class="fas fa-keyboard"></i>
+        </div>
+        <p class="metric-number">{{ review_queue|length }}</p>
+        <p class="metric-label">One-word answers in queue</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fde7e7; color:#d45454;">
+            <i class="fas fa-marker"></i>
+        </div>
+        <p class="metric-number">{{ review_pending }}</p>
+        <p class="metric-label">Currently marked incorrect</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Passed Students -->
+    <div class="col-12">
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h3 class="section-title text-success"><i class="fas fa-check-circle me-2"></i>Passed Students</h3>
+                    <p class="section-note">Students who scored 40% or above.</p>
+                </div>
+            </div>
+            <div class="table-shell">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Exam Paper</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                                <th>Completed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attempt in passed_attempts %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ attempt.student.name }}</div>
+                                        <div class="small muted-copy">{{ attempt.student.student_id|default:attempt.student.email }}</div>
+                                    </td>
+                                    <td>{{ attempt.exam_name }}</td>
+                                    <td><span class="status-pill success">{{ attempt.percentage_score|default:0 }}%</span></td>
+                                    <td class="fw-bold text-primary">{{ attempt.grade }}</td>
+                                    <td class="small text-muted">{{ attempt.completed_at|date:"d M Y" }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="empty-state">No students have passed yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Failed Students -->
+    <div class="col-12">
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h3 class="section-title text-danger"><i class="fas fa-times-circle me-2"></i>Failed Students</h3>
+                    <p class="section-note">Students who scored below 40%.</p>
+                </div>
+            </div>
+            <div class="table-shell">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Exam Paper</th>
+                                <th>Score</th>
+                                <th>Grade</th>
+                                <th>Completed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attempt in failed_attempts %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">{{ attempt.student.name }}</div>
+                                        <div class="small muted-copy">{{ attempt.student.student_id|default:attempt.student.email }}</div>
+                                    </td>
+                                    <td>{{ attempt.exam_name }}</td>
+                                    <td><span class="status-pill danger">{{ attempt.percentage_score|default:0 }}%</span></td>
+                                    <td class="fw-bold text-danger">{{ attempt.grade }}</td>
+                                    <td class="small text-muted">{{ attempt.completed_at|date:"d M Y" }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="empty-state">No students have failed yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">One-Word Answer Review</h3>
+            <p class="section-note">Accept or reject one-word responses when manual correction is needed.</p>
+        </div>
+    </div>
+    <div class="card-body-tight">
+        {% if review_queue %}
+            <div class="list-stack">
+                {% for answer in review_queue %}
+                    <div class="list-row">
+                        <div class="d-flex justify-content-between gap-3 align-items-start">
+                            <div>
+                                <div class="fw-bold">{{ answer.student.name }} | {{ answer.exam.exam_name }}</div>
+                                <div class="small muted-copy mt-1">Question: {{ answer.question.text }}</div>
+                                <div class="small mt-2">Submitted: <span class="fw-semibold">{{ answer.answer|default:"No answer" }}</span></div>
+                                <div class="small muted-copy">Expected: {{ answer.question.correct_answer }}</div>
+                            </div>
+                            <div class="page-actions">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="answer_id" value="{{ answer.id }}">
+                                    <input type="hidden" name="decision" value="correct">
+                                    <button type="submit" class="btn btn-sm btn-primary">Mark correct</button>
+                                </form>
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="answer_id" value="{{ answer.id }}">
+                                    <input type="hidden" name="decision" value="incorrect">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Mark incorrect</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">No one-word answers are waiting for manual review.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

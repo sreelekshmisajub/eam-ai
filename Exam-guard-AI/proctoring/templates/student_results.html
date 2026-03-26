@@ -1,0 +1,75 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#e8f2ff;color:#1170d6;"><i class="fas fa-square-poll-vertical"></i></div>
+        <p class="metric-number">{{ exams|length }}</p>
+        <p class="metric-label">Evaluated exams</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#def6ea;color:#138757;"><i class="fas fa-chart-line"></i></div>
+        <p class="metric-number">{{ average_score }}%</p>
+        <p class="metric-label">Average score</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff4dd;color:#ba7a10;"><i class="fas fa-award"></i></div>
+        <p class="metric-number">{{ best_exam.percentage_score|default:0 }}%</p>
+        <p class="metric-label">Best score</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#eef2f7;color:#526173;"><i class="fas fa-circle-check"></i></div>
+        <p class="metric-number">{{ pass_count }}</p>
+        <p class="metric-label">Passed exams</p>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Exam Results</h2>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Exam Paper</th>
+                        <th>Mark</th>
+                        <th>Grade</th>
+                        <th>Percentage</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ exam.exam_name }}</div>
+                                <div class="small text-muted">{{ exam.teacher.name|default:"Exam Cell" }}</div>
+                            </td>
+                            <td>{{ exam.correct_answers }} / {{ exam.total_questions }}</td>
+                            <td class="fw-bold text-primary">{{ exam.grade }}</td>
+                            <td>{{ exam.percentage_score|default:0 }}%</td>
+                            <td>
+                                {% if exam.percentage_score >= 40 %}
+                                    <span class="status-pill success"><i class="fas fa-check-circle"></i> PASS</span>
+                                {% else %}
+                                    <span class="status-pill danger"><i class="fas fa-times-circle"></i> FAIL</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ exam.completed_at|date:"d M Y" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">No results are available yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

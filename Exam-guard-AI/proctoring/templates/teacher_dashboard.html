@@ -1,0 +1,488 @@
+{% extends "teacher_base.html" %}
+
+{% block extra_head %}
+<style>
+    /* Glassmorphism & Gradient Base */
+    .metric-grid {
+        gap: 24px;
+        margin-bottom: 2.5rem !important;
+    }
+    .metric-card {
+        border: 1px solid rgba(255, 255, 255, 0.5) !important;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(249, 251, 253, 0.85) 100%) !important;
+        backdrop-filter: blur(20px) !important;
+        box-shadow: 0 12px 30px rgba(15, 92, 192, 0.05), inset 0 1px 0 rgba(255,255,255,1) !important;
+        border-radius: 24px !important;
+        padding: 28px 24px !important;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 100%);
+        pointer-events: none;
+        z-index: 1;
+    }
+    .metric-card:hover {
+        transform: translateY(-8px) scale(1.02) !important;
+        box-shadow: 0 24px 40px rgba(15, 92, 192, 0.12), inset 0 1px 0 rgba(255,255,255,1) !important;
+    }
+
+    /* Vibrant Icon Styling */
+    .metric-icon {
+        width: 60px !important;
+        height: 60px !important;
+        margin-bottom: 20px !important;
+        border-radius: 18px !important;
+        font-size: 1.6rem !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.06);
+        transition: transform 0.4s ease;
+        position: relative;
+        z-index: 2;
+    }
+    .metric-card:hover .metric-icon {
+        transform: scale(1.15) rotate(8deg);
+    }
+    
+    /* Dynamic Color Mappings for Metrics */
+    .metric-grid .metric-card:nth-child(1) .metric-icon {
+        background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%) !important;
+        color: white !important;
+        box-shadow: 0 12px 24px rgba(37, 99, 235, 0.25);
+    }
+    .metric-grid .metric-card:nth-child(2) .metric-icon {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+        color: white !important;
+        box-shadow: 0 12px 24px rgba(16, 185, 129, 0.25);
+    }
+    .metric-grid .metric-card:nth-child(3) .metric-icon {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+        color: white !important;
+        box-shadow: 0 12px 24px rgba(245, 158, 11, 0.25);
+    }
+    .metric-grid .metric-card:nth-child(4) .metric-icon {
+        background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%) !important;
+        color: white !important;
+        box-shadow: 0 12px 24px rgba(99, 102, 241, 0.25);
+    }
+    .metric-grid .metric-card:nth-child(5) .metric-icon {
+        background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important;
+        color: white !important;
+        box-shadow: 0 12px 24px rgba(225, 29, 72, 0.25);
+    }
+
+    /* Typographic Excellence */
+    .metric-number {
+        font-size: 2.5rem !important;
+        font-weight: 900 !important;
+        letter-spacing: -0.04em;
+        line-height: 1.1;
+        margin-bottom: 6px !important;
+        background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        position: relative;
+        z-index: 2;
+    }
+    .metric-label {
+        font-size: 0.95rem !important;
+        font-weight: 600 !important;
+        color: #64748b !important;
+        letter-spacing: -0.01em;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Modern Surface Cards */
+    .surface-card {
+        border: 1px solid rgba(255, 255, 255, 0.8) !important;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(253, 254, 255, 0.9)) !important;
+        backdrop-filter: blur(16px);
+        box-shadow: 0 16px 32px rgba(17, 28, 49, 0.04), inset 0 1px 0 rgba(255,255,255,1) !important;
+        border-radius: 28px !important;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    .surface-card:hover {
+        box-shadow: 0 24px 48px rgba(17, 28, 49, 0.06), inset 0 1px 0 rgba(255,255,255,1) !important;
+    }
+    .section-head {
+        padding: 30px 30px 20px !important;
+    }
+    .section-title {
+        font-size: 1.35rem !important;
+        background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800 !important;
+        letter-spacing: -0.02em;
+    }
+    .section-note {
+        font-size: 0.95rem !important;
+        color: #64748b !important;
+        margin-top: 6px !important;
+    }
+
+    /* Enhanced Tables */
+    .table-shell {
+        padding: 0 10px 24px !important;
+        background: transparent;
+    }
+    .table thead th {
+        background: rgba(248, 250, 252, 0.6);
+        border-bottom: 2px solid rgba(226, 232, 240, 0.8) !important;
+        color: #475569;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-size: 0.75rem;
+        padding: 16px 20px !important;
+    }
+    .table tbody tr {
+        transition: all 0.2s ease;
+        border-bottom: 1px solid rgba(241, 245, 249, 0.8) !important;
+    }
+    .table tbody tr:hover {
+        background: #ffffff;
+        transform: scale(1.008) translateY(-2px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.03);
+        border-radius: 12px;
+        position: relative;
+        z-index: 10;
+    }
+    .table tbody td {
+        padding: 18px 20px !important;
+        color: #334155;
+        font-weight: 500;
+        border: none !important;
+    }
+    
+    .table-responsive {
+        border-radius: 16px;
+        overflow: visible; /* To allow hover scale effects */
+    }
+
+    /* Refined Buttons */
+    .btn-soft {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+        color: #0f5cc0 !important;
+        border: 1px solid rgba(226, 232, 240, 0.8) !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        padding: 10px 20px !important;
+        font-size: 0.9rem !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .btn-soft:hover {
+        background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%) !important;
+        color: white !important;
+        border-color: transparent !important;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(37, 99, 235, 0.25);
+    }
+
+    /* Beautiful List Rows */
+    .list-row {
+        background: #ffffff !important;
+        border: 1px solid rgba(226, 232, 240, 0.8) !important;
+        border-radius: 20px !important;
+        padding: 20px 24px !important;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+        margin-bottom: 16px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+    }
+    .list-row:hover {
+        transform: translateY(-4px) scale(1.01) !important;
+        border-color: rgba(203, 213, 225, 0.8) !important;
+        box-shadow: 0 15px 30px rgba(15, 92, 192, 0.08);
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+    }
+
+    /* Glowing Status Pills */
+    .status-pill {
+        padding: 6px 14px !important;
+        border-radius: 99px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 0.72rem !important;
+        border: 1px solid transparent;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .status-pill.primary { background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%) !important; color: #0284c7 !important; border-color: #e0f2fe !important; }
+    .status-pill.success { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%) !important; color: #16a34a !important; border-color: #dcfce7 !important; }
+    .status-pill.warning { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important; color: #d97706 !important; border-color: #fef3c7 !important; }
+    .status-pill.danger { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%) !important; color: #dc2626 !important; border-color: #fee2e2 !important; }
+    .status-pill.neutral { background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%) !important; color: #64748b !important; border-color: #f1f5f9 !important; }
+
+    /* Elegant Chips */
+    .teacher-chip {
+        border-radius: 12px !important;
+        background: #ffffff !important;
+        border: 1px solid rgba(226, 232, 240, 0.8) !important;
+        padding: 8px 16px !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        transition: all 0.2s ease !important;
+    }
+    .teacher-chip:hover {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.04);
+        color: #0f172a !important;
+    }
+    
+    /* Layout enhancements */
+    .card-body-tight {
+        padding: 24px 30px 30px !important;
+    }
+    .grid-two {
+        gap: 32px !important;
+    }
+    
+    .alerts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 20px;
+    }
+    .alerts-grid .list-row {
+        margin-bottom: 0 !important;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    
+    /* Muted copy contrast */
+    .muted-copy {
+        color: #64748b !important;
+        font-size: 0.9rem !important;
+    }
+    .fw-bold {
+        font-weight: 700 !important;
+        color: #1e293b !important;
+    }
+    
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#e6f0ff; color:#0f5cc0;">
+            <i class="fas fa-file-circle-plus"></i>
+        </div>
+        <p class="metric-number">{{ papers_count }}</p>
+        <p class="metric-label">Total exams created</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#eefbf4; color:#149c63;">
+            <i class="fas fa-calendar-day"></i>
+        </div>
+        <p class="metric-number">{{ upcoming_exams|length }}</p>
+        <p class="metric-label">Upcoming published exams</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff3df; color:#c97d0b;">
+            <i class="fas fa-signal"></i>
+        </div>
+        <p class="metric-number">{{ active_exams|length }}</p>
+        <p class="metric-label">Ongoing student attempts</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#edf7ff; color:#2563eb;">
+            <i class="fas fa-square-poll-vertical"></i>
+        </div>
+        <p class="metric-number">{{ completed_count }}</p>
+        <p class="metric-label">Completed attempts</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fde7e7; color:#d45454;">
+            <i class="fas fa-triangle-exclamation"></i>
+        </div>
+        <p class="metric-number">{{ malpractice_total }}</p>
+        <p class="metric-label">Malpractice alerts</p>
+    </div>
+</div>
+
+<div class="mb-5">
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Recent Alerts</h3>
+                <p class="section-note">Latest AI malpractice signals reaching the teacher console.</p>
+            </div>
+            <a class="btn btn-soft btn-sm" href="{% url 'teacher_malpractice' %}">View all</a>
+        </div>
+        <div class="card-body-tight">
+            {% if recent_alerts %}
+                <div class="alerts-grid">
+                    {% for alert in recent_alerts %}
+                        <div class="list-row">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <div class="fw-bold">{{ alert.student.name }}</div>
+                                    <div class="small muted-copy">{{ alert.exam.exam_name }} | {{ alert.event_type|default:"unknown"|title }}</div>
+                                </div>
+                                <span class="status-pill {% if alert.severity == 'high' %}danger{% elif alert.severity == 'medium' %}warning{% else %}neutral{% endif %}">
+                                    {{ alert.severity|upper }}
+                                </span>
+                            </div>
+                            <div class="small muted-copy mt-2">{{ alert.timestamp }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">No malpractice alerts have been generated for your exams yet.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="grid-two mb-4">
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Upcoming Exams</h3>
+                <p class="section-note">Published exams waiting for students to begin.</p>
+            </div>
+            <a class="btn btn-soft btn-sm" href="{% url 'schedule_exam' %}">Open scheduler</a>
+        </div>
+        <div class="table-shell">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Exam</th>
+                            <th>Department</th>
+                            <th>Date</th>
+                            <th>Rules</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for paper in upcoming_exams %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ paper.exam_name }}</div>
+                                    <div class="small muted-copy">{{ paper.description|default:"No subject entered" }}</div>
+                                </td>
+                                <td>{{ paper.department.name|default:teacher.department.name|default:"General" }}</td>
+                                <td>{{ paper.date|default:"Not set" }} {% if paper.time %}at {{ paper.time }}{% endif %}</td>
+                                <td class="small muted-copy">{{ paper.duration }} min | {{ paper.total_questions }} questions</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No upcoming exams are scheduled right now.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Recent Student Activity</h3>
+                <p class="section-note">Most recent attempts across your assigned exams.</p>
+            </div>
+            <a class="btn btn-soft btn-sm" href="{% url 'teacher_results' %}">Open results</a>
+        </div>
+        <div class="table-shell">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Exam</th>
+                            <th>Status</th>
+                            <th>Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attempt in recent_activity %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ attempt.student.name }}</div>
+                                    <div class="small muted-copy">{{ attempt.student.student_id|default:attempt.student.email }}</div>
+                                </td>
+                                <td>{{ attempt.exam_name }}</td>
+                                <td>
+                                    <span class="status-pill {% if attempt.status == 'completed' %}success{% elif attempt.status == 'ongoing' %}warning{% elif attempt.status == 'cancelled' %}danger{% else %}neutral{% endif %}">
+                                        {{ attempt.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ attempt.percentage_score|default:0 }}%</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No student attempt activity yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Exam Performance Snapshot</h3>
+            <p class="section-note">A compact view of how each paper is progressing across attempts and scores.</p>
+        </div>
+        <div class="page-actions">
+            <span class="teacher-chip"><i class="fas fa-user-check"></i> Passed: {{ pass_fail_data.0 }}</span>
+            <span class="teacher-chip"><i class="fas fa-user-xmark"></i> Failed: {{ pass_fail_data.1 }}</span>
+            <span class="teacher-chip"><i class="fas fa-chart-line"></i> Average: {{ average_score }}%</span>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Paper</th>
+                        <th>Department</th>
+                        <th>Attempts</th>
+                        <th>Live</th>
+                        <th>Average</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in exam_rows %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ row.paper.exam_name }}</div>
+                                <div class="small muted-copy">{{ row.paper.total_questions }} questions | {{ row.paper.duration }} min</div>
+                            </td>
+                            <td>{{ row.paper.department.name|default:teacher.department.name|default:"General" }}</td>
+                            <td>{{ row.attempt_count }}</td>
+                            <td>{{ row.ongoing_count }}</td>
+                            <td>{{ row.avg_score }}%</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">Create your first paper to begin seeing teacher-side analytics.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

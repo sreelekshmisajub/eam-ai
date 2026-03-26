@@ -1,0 +1,118 @@
+{% extends "teacher_base.html" %}
+
+{% block content %}
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#edf7ff; color:#2563eb;">
+            <i class="fas fa-chart-simple"></i>
+        </div>
+        <p class="metric-number">{{ overall_average }}%</p>
+        <p class="metric-label">Overall average score</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#eefbf4; color:#149c63;">
+            <i class="fas fa-user-check"></i>
+        </div>
+        <p class="metric-number">{{ pass_rate }}%</p>
+        <p class="metric-label">Pass rate</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff3df; color:#c97d0b;">
+            <i class="fas fa-book"></i>
+        </div>
+        <p class="metric-number">{{ paper_rows|length }}</p>
+        <p class="metric-label">Tracked papers</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fde7e7; color:#d45454;">
+            <i class="fas fa-user-group"></i>
+        </div>
+        <p class="metric-number">{{ student_rows|length }}</p>
+        <p class="metric-label">Students represented</p>
+    </div>
+</div>
+
+<div class="surface-card mb-4">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Exam-Wise Performance</h3>
+            <p class="section-note">Average scores and pass rates for each paper created by this teacher.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Paper</th>
+                        <th>Department</th>
+                        <th>Attempts</th>
+                        <th>Average</th>
+                        <th>Pass rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in paper_rows %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ row.paper.exam_name }}</div>
+                                <div class="small muted-copy">{{ row.paper.total_questions }} questions | {{ row.paper.duration }} min</div>
+                            </td>
+                            <td>{{ row.paper.department.name|default:teacher.department.name|default:"General" }}</td>
+                            <td>{{ row.attempt_count }}</td>
+                            <td>{{ row.avg_score }}%</td>
+                            <td>{{ row.pass_rate }}%</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">Performance analytics will appear after students start submitting attempts.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Student-Wise Performance</h3>
+            <p class="section-note">Student level averages and best scores across your exams.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Department</th>
+                        <th>Attempts</th>
+                        <th>Average</th>
+                        <th>Best score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in student_rows %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ row.student.name }}</div>
+                                <div class="small muted-copy">{{ row.student.student_id|default:row.student.email }}</div>
+                            </td>
+                            <td>{{ row.student.department.name|default:"General" }}</td>
+                            <td>{{ row.attempt_count }}</td>
+                            <td>{{ row.avg_score }}%</td>
+                            <td>{{ row.best_score }}%</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">Student analytics will appear once completed attempts exist.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

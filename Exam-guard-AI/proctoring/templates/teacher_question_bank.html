@@ -1,0 +1,148 @@
+{% extends "teacher_base.html" %}
+
+{% block extra_scripts %}
+<script>
+    function syncQuestionBankForm() {
+        const typeField = document.getElementById('question-type');
+        const mcqFields = document.getElementById('mcq-fields');
+        const answerLabel = document.getElementById('answer-label');
+        const isMcq = typeField.value === 'mcq';
+        mcqFields.style.display = isMcq ? 'block' : 'none';
+        answerLabel.textContent = isMcq ? 'Correct option (A/B/C/D)' : 'Expected answer';
+    }
+
+    document.addEventListener('DOMContentLoaded', syncQuestionBankForm);
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="grid-two">
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">{% if edit_question %}Edit Question{% else %}Add Bank Question{% endif %}</h3>
+                <p class="section-note">Save reusable questions under your account and pull them into future exams.</p>
+            </div>
+        </div>
+        <div class="card-body-tight">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="question_id" value="{{ edit_question.id|default:'' }}">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Question text</label>
+                    <textarea class="form-control" name="text" rows="4" required>{{ edit_question.text|default_if_none:'' }}</textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Question type</label>
+                        <select class="form-select" id="question-type" name="question_type" onchange="syncQuestionBankForm()">
+                            <option value="mcq" {% if edit_question.question_type != 'one_word' %}selected{% endif %}>MCQ</option>
+                            <option value="one_word" {% if edit_question.question_type == 'one_word' %}selected{% endif %}>One-word</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Topic</label>
+                        <input type="text" class="form-control" name="topic" value="{{ edit_question.topic|default_if_none:'' }}" placeholder="Unit, module, or subject">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Difficulty</label>
+                        <select class="form-select" name="difficulty">
+                            <option value="easy" {% if edit_question.difficulty == 'easy' %}selected{% endif %}>Easy</option>
+                            <option value="medium" {% if edit_question.difficulty != 'easy' and edit_question.difficulty != 'hard' %}selected{% endif %}>Medium</option>
+                            <option value="hard" {% if edit_question.difficulty == 'hard' %}selected{% endif %}>Hard</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Marks</label>
+                        <input type="number" class="form-control" name="marks" min="1" value="{{ edit_question.marks|default:1 }}">
+                    </div>
+                </div>
+                <div id="mcq-fields">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option A</label>
+                            <input type="text" class="form-control" name="option_a" value="{{ edit_question.option_a|default_if_none:'' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option B</label>
+                            <input type="text" class="form-control" name="option_b" value="{{ edit_question.option_b|default_if_none:'' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option C</label>
+                            <input type="text" class="form-control" name="option_c" value="{{ edit_question.option_c|default_if_none:'' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option D</label>
+                            <input type="text" class="form-control" name="option_d" value="{{ edit_question.option_d|default_if_none:'' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" id="answer-label">Correct option (A/B/C/D)</label>
+                    <input type="text" class="form-control" name="correct_answer" value="{{ edit_question.correct_answer|default_if_none:'' }}" required>
+                </div>
+                <div class="page-actions">
+                    <button type="submit" class="btn btn-primary">{% if edit_question %}Update question{% else %}Save to bank{% endif %}</button>
+                    {% if edit_question %}
+                        <a class="btn btn-soft" href="{% url 'teacher_question_bank' %}">Clear edit</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Stored Questions</h3>
+                <p class="section-note">Reusable questions grouped under this teacher account.</p>
+            </div>
+        </div>
+        <div class="table-shell">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Question</th>
+                            <th>Topic</th>
+                            <th>Type</th>
+                            <th>Marks</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for question in bank_questions %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ question.text|truncatechars:70 }}</div>
+                                    <div class="small muted-copy">{{ question.correct_answer }}</div>
+                                </td>
+                                <td>{{ question.topic|default:"General" }}</td>
+                                <td>{{ question.get_question_type_display }}</td>
+                                <td>{{ question.marks }}</td>
+                                <td class="text-end">
+                                    <div class="page-actions justify-content-end">
+                                        <a class="btn btn-sm btn-soft" href="{% url 'teacher_question_bank' %}?edit={{ question.id }}">Edit</a>
+                                        <form method="post" onsubmit="return confirm('Remove this question from the bank?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="question_id" value="{{ question.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="empty-state">No reusable questions saved yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

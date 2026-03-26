@@ -1,0 +1,289 @@
+{% extends "teacher_base.html" %}
+
+{% block extra_scripts %}
+<script>
+    function questionCardMarkup(index, question = {}) {
+        const type = question.type || question.question_type || 'mcq';
+        const isMcq = type === 'mcq';
+        return `
+            <div class="list-row mb-3 question-card" data-index="${index}">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                    <div>
+                        <div class="fw-bold">Question ${index + 1}</div>
+                        <div class="small muted-copy">Supports MCQ and one-word answers.</div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeQuestion(${index})">Remove</button>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Question text</label>
+                    <textarea class="form-control question-text" rows="3" placeholder="Enter question text">${question.text || ''}</textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-semibold">Type</label>
+                        <select class="form-select question-type" onchange="toggleQuestionFields(this)">
+                            <option value="mcq" ${isMcq ? 'selected' : ''}>MCQ</option>
+                            <option value="one_word" ${!isMcq ? 'selected' : ''}>One-word</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-semibold">Topic</label>
+                        <input type="text" class="form-control question-topic" value="${question.topic || ''}" placeholder="Unit or topic">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-semibold">Marks</label>
+                        <input type="number" class="form-control question-marks" min="1" value="${question.marks || 1}">
+                    </div>
+                </div>
+                <div class="mcq-panel" style="display:${isMcq ? 'block' : 'none'};">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option A</label>
+                            <input type="text" class="form-control option-a" value="${question.option_a || ''}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option B</label>
+                            <input type="text" class="form-control option-b" value="${question.option_b || ''}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option C</label>
+                            <input type="text" class="form-control option-c" value="${question.option_c || ''}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Option D</label>
+                            <input type="text" class="form-control option-d" value="${question.option_d || ''}">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Correct option</label>
+                        <select class="form-select correct-option">
+                            <option value="">Choose</option>
+                            <option value="A" ${(question.correct_answer || '').toUpperCase() === 'A' ? 'selected' : ''}>A</option>
+                            <option value="B" ${(question.correct_answer || '').toUpperCase() === 'B' ? 'selected' : ''}>B</option>
+                            <option value="C" ${(question.correct_answer || '').toUpperCase() === 'C' ? 'selected' : ''}>C</option>
+                            <option value="D" ${(question.correct_answer || '').toUpperCase() === 'D' ? 'selected' : ''}>D</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="one-word-panel" style="display:${isMcq ? 'none' : 'block'};">
+                    <label class="form-label fw-semibold">Expected answer</label>
+                    <input type="text" class="form-control one-word-answer" value="${question.correct_answer || ''}" placeholder="Exact answer to match">
+                </div>
+            </div>
+        `;
+    }
+
+    function renderQuestions(questions) {
+        const container = document.getElementById('questions-container');
+        container.innerHTML = '';
+        questions.forEach((question, index) => {
+            container.insertAdjacentHTML('beforeend', questionCardMarkup(index, question));
+        });
+    }
+
+    function addQuestion(question = {}) {
+        const questions = collectQuestions(false);
+        questions.push(question);
+        renderQuestions(questions);
+    }
+
+    function addBankQuestion(button) {
+        addQuestion({
+            text: button.dataset.text || '',
+            topic: button.dataset.topic || '',
+            question_type: button.dataset.type || 'mcq',
+            marks: Number(button.dataset.marks || 1),
+            option_a: button.dataset.optionA || '',
+            option_b: button.dataset.optionB || '',
+            option_c: button.dataset.optionC || '',
+            option_d: button.dataset.optionD || '',
+            correct_answer: button.dataset.answer || '',
+        });
+    }
+
+    function removeQuestion(index) {
+        const questions = collectQuestions(false);
+        questions.splice(index, 1);
+        renderQuestions(questions);
+        if (!questions.length) {
+            addQuestion();
+        }
+    }
+
+    function toggleQuestionFields(select) {
+        const card = select.closest('.question-card');
+        const isMcq = select.value === 'mcq';
+        card.querySelector('.mcq-panel').style.display = isMcq ? 'block' : 'none';
+        card.querySelector('.one-word-panel').style.display = isMcq ? 'none' : 'block';
+    }
+
+    function collectQuestions(allowEmpty = true) {
+        return Array.from(document.querySelectorAll('.question-card')).map((card) => {
+            const type = card.querySelector('.question-type').value;
+            const payload = {
+                text: card.querySelector('.question-text').value.trim(),
+                topic: card.querySelector('.question-topic').value.trim(),
+                type: type,
+                marks: Number(card.querySelector('.question-marks').value || 1),
+            };
+
+            if (type === 'mcq') {
+                payload.option_a = card.querySelector('.option-a').value.trim();
+                payload.option_b = card.querySelector('.option-b').value.trim();
+                payload.option_c = card.querySelector('.option-c').value.trim();
+                payload.option_d = card.querySelector('.option-d').value.trim();
+                payload.correct_answer = card.querySelector('.correct-option').value.trim();
+            } else {
+                payload.correct_answer = card.querySelector('.one-word-answer').value.trim();
+            }
+            return payload;
+        }).filter((question) => allowEmpty || question.text || question.correct_answer);
+    }
+
+    function submitExam(status) {
+        const title = document.getElementById('exam-title').value.trim();
+        const subject = document.getElementById('exam-subject').value.trim();
+        const duration = document.getElementById('exam-duration').value;
+        const instructions = document.getElementById('exam-instructions').value.trim();
+        const departmentId = document.getElementById('exam-department').value;
+        const questions = collectQuestions(true);
+
+        if (!title || !subject) {
+            alert('Exam title and subject are required.');
+            return;
+        }
+        if (!questions.length) {
+            alert('Add at least one question.');
+            return;
+        }
+
+        fetch("{% url 'create_exam' %}", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": document.getElementById('csrf-token').value
+            },
+            body: JSON.stringify({
+                title: title,
+                subject: subject,
+                department_id: departmentId || null,
+                duration: duration,
+                instructions: instructions,
+                questions: questions,
+                status: status
+            })
+        })
+        .then((response) => response.json())
+        .then((payload) => {
+            if (!payload.success) {
+                alert(payload.error || 'Unable to create the exam paper.');
+                return;
+            }
+            alert(payload.message);
+            window.location.href = "{% url 'schedule_exam' %}";
+        })
+        .catch(() => alert('Unable to submit the question paper right now.'));
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        addQuestion();
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="grid-two">
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Question Paper Builder</h3>
+                <p class="section-note">Create a department-ready paper with multiple-choice and one-word questions.</p>
+            </div>
+            <div class="page-actions">
+                <button type="button" class="btn btn-soft" onclick="addQuestion()">Add question</button>
+            </div>
+        </div>
+        <div class="card-body-tight">
+            {% csrf_token %}
+            <input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Exam title</label>
+                    <input type="text" class="form-control" id="exam-title" placeholder="Mid-semester AI test">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Subject</label>
+                    <input type="text" class="form-control" id="exam-subject" placeholder="Artificial Intelligence">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Department</label>
+                    <select class="form-select" id="exam-department">
+                        <option value="">Use teacher department</option>
+                        {% for department in departments %}
+                            <option value="{{ department.id }}" {% if teacher.department and department.id == teacher.department.id %}selected{% endif %}>{{ department.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Duration (minutes)</label>
+                    <input type="number" class="form-control" id="exam-duration" min="15" value="60">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Instructions</label>
+                <textarea class="form-control" id="exam-instructions" rows="3" placeholder="State any exam rules or answer expectations"></textarea>
+            </div>
+
+            <div id="questions-container"></div>
+
+            <div class="page-actions mt-3">
+                <button type="button" class="btn btn-outline-secondary" onclick="submitExam('draft')">Save draft</button>
+                <button type="button" class="btn btn-primary" onclick="submitExam('published')">Save and publish</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Question Bank Shortcuts</h3>
+                <p class="section-note">Pull existing questions into this paper, then edit them if needed.</p>
+            </div>
+            <a class="btn btn-soft btn-sm" href="{% url 'teacher_question_bank' %}">Open bank</a>
+        </div>
+        <div class="card-body-tight">
+            {% if question_bank %}
+                <div class="list-stack">
+                    {% for question in question_bank %}
+                        <div class="list-row">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <div class="fw-bold">{{ question.text|truncatechars:90 }}</div>
+                                    <div class="small muted-copy">{{ question.topic|default:"General" }} | {{ question.get_question_type_display }} | {{ question.marks }} mark{{ question.marks|pluralize }}</div>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-soft"
+                                    data-text="{{ question.text|default_if_none:''|escape }}"
+                                    data-topic="{{ question.topic|default_if_none:''|escape }}"
+                                    data-type="{{ question.question_type }}"
+                                    data-marks="{{ question.marks }}"
+                                    data-option-a="{{ question.option_a|default_if_none:''|escape }}"
+                                    data-option-b="{{ question.option_b|default_if_none:''|escape }}"
+                                    data-option-c="{{ question.option_c|default_if_none:''|escape }}"
+                                    data-option-d="{{ question.option_d|default_if_none:''|escape }}"
+                                    data-answer="{{ question.correct_answer|default_if_none:''|escape }}"
+                                    onclick="addBankQuestion(this)">
+                                    Use
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">Your question bank is empty. Save a few reusable questions to speed up paper creation.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

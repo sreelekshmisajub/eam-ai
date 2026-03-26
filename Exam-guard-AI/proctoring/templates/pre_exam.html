@@ -1,0 +1,487 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-Exam Verification - ExamGuard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .verification-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 0;
+        }
+
+        .verification-card {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.5rem;
+            font-weight: 600;
+            color: #6c757d;
+        }
+
+        .step.active .step-circle {
+            background: #667eea;
+            color: white;
+        }
+
+        .step.completed .step-circle {
+            background: #28a745;
+            color: white;
+        }
+
+        .verification-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border-left: 4px solid #667eea;
+        }
+
+        .camera-container {
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        #webcam {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 12px;
+            border: 2px solid #667eea;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .status-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 0.8rem;
+        }
+
+        .status-pending {
+            background: #ffc107;
+            color: #856404;
+        }
+
+        .status-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-error {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-start-exam {
+            background: #28a745;
+            border: none;
+            padding: 1rem 3rem;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start-exam:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-start-exam:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="verification-container">
+        <div class="container">
+            <div class="verification-card">
+                <div class="text-center mb-4">
+                    <h2 class="mb-3">🔍 Pre-Exam Verification</h2>
+                    <p class="text-muted">Please complete the verification process before starting your exam</p>
+                </div>
+
+                <!-- Step Indicator -->
+                <div class="step-indicator">
+                    <div class="step active" id="step1">
+                        <div class="step-circle">1</div>
+                        <small>System Check</small>
+                    </div>
+                    <div class="step" id="step2">
+                        <div class="step-circle">2</div>
+                        <small>Permissions</small>
+                    </div>
+                    <div class="step" id="step3">
+                        <div class="step-circle">3</div>
+                        <small>Face Verification</small>
+                    </div>
+                    <div class="step" id="step4">
+                        <div class="step-circle">4</div>
+                        <small>Ready</small>
+                    </div>
+                </div>
+
+                <!-- Verification Content -->
+                <div id="verificationContent">
+                    <!-- Step 1: System Check -->
+                    <div id="step1Content" class="verification-section">
+                        <h4><i class="fas fa-desktop me-2"></i>System Compatibility Check</h4>
+                        <div class="status-item">
+                            <div class="status-icon status-pending" id="browserStatus">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <strong>Browser Compatibility</strong>
+                                <div class="text-muted small">Checking browser version...</div>
+                            </div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-icon status-pending" id="internetStatus">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <strong>Internet Connection</strong>
+                                <div class="text-muted small">Testing connection...</div>
+                            </div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-icon status-pending" id="screenStatus">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <strong>Screen Resolution</strong>
+                                <div class="text-muted small">Checking resolution...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Permissions (Hidden initially) -->
+                    <div id="step2Content" class="verification-section" style="display: none;">
+                        <h4><i class="fas fa-shield-alt me-2"></i>Permissions Required</h4>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            This exam requires camera and microphone access for AI proctoring. Please allow permissions
+                            when prompted.
+                        </div>
+                        <div class="status-item">
+                            <div class="status-icon status-pending" id="cameraStatus">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <strong>Camera Access</strong>
+                                <div class="text-muted small">Waiting for permission...</div>
+                            </div>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-icon status-pending" id="micStatus">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <strong>Microphone Access</strong>
+                                <div class="text-muted small">Waiting for permission...</div>
+                            </div>
+                        </div>
+                        <div class="camera-container">
+                            <video id="webcam" autoplay playsinline style="display: none;"></video>
+                            <canvas id="canvas" style="display: none;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Face Verification (Hidden initially) -->
+                    <div id="step3Content" class="verification-section" style="display: none;">
+                        <h4><i class="fas fa-user-check me-2"></i>Face Verification</h4>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Please position your face clearly in front of the camera. Ensure good lighting and no
+                            obstructions.
+                        </div>
+                        <div class="camera-container">
+                            <video id="faceWebcam" autoplay playsinline></video>
+                            <canvas id="faceCanvas" style="display: none;"></canvas>
+                        </div>
+                        <div class="text-center">
+                            <button type="button" class="btn btn-primary" onclick="captureFace()">
+                                <i class="fas fa-camera me-2"></i>Capture Face
+                            </button>
+                        </div>
+                        <div id="faceResult" class="mt-3"></div>
+                    </div>
+
+                    <!-- Step 4: Ready (Hidden initially) -->
+                    <div id="step4Content" class="verification-section" style="display: none;">
+                        <div class="text-center">
+                            <div class="mb-4">
+                                <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                            </div>
+                            <h4 class="text-success mb-3">✅ Verification Complete!</h4>
+                            <p class="text-muted mb-4">All checks passed. You are ready to start your exam.</p>
+                            <div class="alert alert-success">
+                                <strong>Exam Details:</strong><br>
+                                <span id="examTitle">{{ exam.exam_name }}</span><br>
+                                <span id="examDuration">Duration: {{ exam.duration }} minutes</span><br>
+                                <span id="examInstructions">{{ exam.instructions|default:"Please follow all proctoring
+                                    rules." }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="text-center mt-4">
+                    <button type="button" class="btn btn-secondary me-2" onclick="cancelExam()">
+                        <i class="fas fa-times me-2"></i>Cancel
+                    </button>
+                    <button type="button" class="btn btn-primary me-2" onclick="retryVerification()" id="retryBtn"
+                        style="display: none;">
+                        <i class="fas fa-redo me-2"></i>Retry
+                    </button>
+                    <button type="button" class="btn-start-exam" onclick="startExam()" id="startExamBtn" disabled>
+                        <i class="fas fa-play me-2"></i>Start Exam
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentStep = 1;
+        let webcamStream = null;
+        let faceVerified = false;
+
+        // Start verification process
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(() => runSystemCheck(), 1000);
+        });
+
+        function runSystemCheck() {
+            // Simulate system checks
+            setTimeout(() => {
+                updateStatus('browserStatus', 'success', 'fa-check');
+                document.querySelector('#browserStatus + div .text-muted').textContent = 'Chrome 120+ - Compatible';
+            }, 1000);
+
+            setTimeout(() => {
+                updateStatus('internetStatus', 'success', 'fa-check');
+                document.querySelector('#internetStatus + div .text-muted').textContent = 'Connection stable';
+            }, 2000);
+
+            setTimeout(() => {
+                updateStatus('screenStatus', 'success', 'fa-check');
+                document.querySelector('#screenStatus + div .text-muted').textContent = '1920x1080 - Optimal';
+            }, 3000);
+
+            setTimeout(() => {
+                completeStep(1);
+                requestPermissions();
+            }, 4000);
+        }
+
+        function requestPermissions() {
+            currentStep = 2;
+            showStep(2);
+
+            // Request camera permission
+            navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+                .then(function (stream) {
+                    webcamStream = stream;
+                    const video = document.getElementById('webcam');
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+
+                    updateStatus('cameraStatus', 'success', 'fa-check');
+                    document.querySelector('#cameraStatus + div .text-muted').textContent = 'Camera access granted';
+
+                    updateStatus('micStatus', 'success', 'fa-check');
+                    document.querySelector('#micStatus + div .text-muted').textContent = 'Microphone access granted';
+
+                    setTimeout(() => {
+                        completeStep(2);
+                        startFaceVerification();
+                    }, 2000);
+                })
+                .catch(function (error) {
+                    updateStatus('cameraStatus', 'error', 'fa-times');
+                    document.querySelector('#cameraStatus + div .text-muted').textContent = 'Camera access denied';
+
+                    updateStatus('micStatus', 'error', 'fa-times');
+                    document.querySelector('#micStatus + div .text-muted').textContent = 'Microphone access denied';
+
+                    document.getElementById('retryBtn').style.display = 'inline-block';
+                });
+        }
+
+        function startFaceVerification() {
+            currentStep = 3;
+            showStep(3);
+
+            // Use same webcam stream for face verification
+            const faceVideo = document.getElementById('faceWebcam');
+            faceVideo.srcObject = webcamStream;
+        }
+
+        function captureFace() {
+            const video = document.getElementById('faceWebcam');
+            const canvas = document.getElementById('faceCanvas');
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0);
+
+            const imageData = canvas.toDataURL('image/jpeg');
+            const faceResult = document.getElementById('faceResult');
+            faceResult.innerHTML = '<div class="alert alert-info"><i class="fas fa-spinner fa-spin me-2"></i>Verifying face...</div>';
+
+            fetch("{% url 'verify_photo' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ captured_photo: imageData })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.verified) {
+                        faceResult.innerHTML = `<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>${data.message}</div>`;
+                        faceVerified = true;
+                        setTimeout(() => {
+                            completeStep(3);
+                            showReadyScreen();
+                        }, 1200);
+                        return;
+                    }
+
+                    faceVerified = false;
+                    faceResult.innerHTML = `<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>${data.error || data.message || 'Face verification failed.'}</div>`;
+                    document.getElementById('retryBtn').style.display = 'inline-block';
+                })
+                .catch(() => {
+                    faceVerified = false;
+                    faceResult.innerHTML = '<div class="alert alert-danger"><i class="fas fa-times-circle me-2"></i>Unable to verify face. Please try again.</div>';
+                    document.getElementById('retryBtn').style.display = 'inline-block';
+                });
+        }
+
+        function showReadyScreen() {
+            currentStep = 4;
+            showStep(4);
+            document.getElementById('startExamBtn').disabled = false;
+        }
+
+        function updateStatus(elementId, status, icon) {
+            const element = document.getElementById(elementId);
+            element.className = `status-icon status-${status}`;
+            element.innerHTML = `<i class="fas ${icon}"></i>`;
+        }
+
+        function completeStep(stepNumber) {
+            const step = document.getElementById(`step${stepNumber}`);
+            step.classList.remove('active');
+            step.classList.add('completed');
+
+            const circle = step.querySelector('.step-circle');
+            circle.innerHTML = '<i class="fas fa-check"></i>';
+        }
+
+        function showStep(stepNumber) {
+            // Hide all step contents
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`step${i}Content`).style.display = 'none';
+                document.getElementById(`step${i}`).classList.remove('active');
+            }
+
+            // Show current step
+            document.getElementById(`step${stepNumber}Content`).style.display = 'block';
+            document.getElementById(`step${stepNumber}`).classList.add('active');
+        }
+
+        function startExam() {
+            // Stop webcam stream
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+            }
+
+            // Call start_exam API to create attempt
+            fetch("{% url 'start_exam' exam.id %}")
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = data.redirect_url;
+                    } else {
+                        alert("Error: " + data.error);
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("Failed to start exam. Please try again.");
+                });
+        }
+
+        function cancelExam() {
+            if (confirm('Are you sure you want to cancel? You will need to restart the verification process.')) {
+                if (webcamStream) {
+                    webcamStream.getTracks().forEach(track => track.stop());
+                }
+                window.location.href = "{% url 'student_dashboard' %}";
+            }
+        }
+
+        function retryVerification() {
+            location.reload();
+        }
+    </script>
+</body>
+
+</html>

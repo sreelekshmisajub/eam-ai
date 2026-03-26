@@ -1,0 +1,614 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FutureProctor - Home</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light shadow">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <img src="{% static 'images/ai-proctor-logo.svg' %}" alt="AI Proctor Logo" class="logo">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link active" href="#">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+                    <li class="nav-item"><a class="btn btn-primary" href="{% url 'login' %}" role="button">Login</a>
+                    </li>
+                    <li class="nav-item"><a class="btn btn-secondary ms-2" href="/register/" role="button">Register</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <!-- Hero Section -->
+    <main class="hero-section">
+        <div class="hero-container">
+            <div class="hero-background">
+            </div>
+
+            <div class="hero-content">
+                <div class="hero-text-content">
+                    <div class="hero-badge">
+                        <span class="badge-pulse"></span>
+                        <span class="badge-text">🚀 NEXT-GEN AI PROCTORING</span>
+                    </div>
+                    <h1 class="hero-title">
+                        <span class="title-line">AI-Based Online</span>
+                        <span class="title-line title-highlight">Exam Proctoring</span>
+                        <span class="title-line">System</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        Experience the future of academic integrity with our cutting-edge AI-powered monitoring system
+                        that ensures fair, secure, and intelligent online examinations.
+                    </p>
+                    <div class="hero-stats">
+                        <div class="stat-item">
+                            <div class="stat-number" data-count="99.9">0</div>
+                            <div class="stat-label">Accuracy</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" data-count="24">0</div>
+                            <div class="stat-label">/7 Monitoring</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" data-count="150">0</div>
+                            <div class="stat-label">Countries</div>
+                        </div>
+                    </div>
+                    <div class="hero-buttons">
+                        <a href="#role-selection" class="btn-hero btn-primary">
+                            <span class="btn-icon">🚀</span>
+                            Get Started
+                        </a>
+                        <a href="#about" class="btn-hero btn-secondary">
+                            <span class="btn-icon">📖</span>
+                            Learn More
+                        </a>
+                    </div>
+                </div>
+
+                <div class="hero-visual">
+                    <div class="hero-image-container">
+                        <div class="image-frame">
+                            <img src="{% static 'images/hero-banner-1.png' %}" alt="AI Proctor Dashboard"
+                                class="hero-image">
+                            <div class="image-overlay"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- AI Proctor Features Section -->
+    <section class="ai-proctor-features">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <div class="ai-proctor-illustration">
+                        <img src="{% static 'images/hero-banner-2.png' %}" alt="AI Proctor Illustration"
+                            class="img-fluid ai-head-image">
+                        <div class="ai-head-graphic">
+                            <div class="ai-text">AI</div>
+                            <div class="circuit-lines"></div>
+                            <div class="floating-dots"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="features-content">
+                        <h2 class="section-title">AI-Based Online Exam Proctoring System</h2>
+                        <h3 class="section-subtitle">A Necessary Ingredient for Credible Online Certificates!</h3>
+                        <ul class="features-list">
+                            <li>Ensures credibility of exams results</li>
+                            <li>Very easy to use by both instructors and students</li>
+                            <li>Works with any examination portal!</li>
+                            <li>Minimal traffic to work even with weak internet connections</li>
+                            <li>Real time monitoring and detailed final reports for all suspicious activities by
+                                students</li>
+                            <li>Uses face recognition, audio analysis to ensure in class exam similar experience</li>
+                            <li>And many other practical features ...</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% load static %}
+    <section class="advanced-features-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center mb-5">
+                    <h2 class="section-title">Advanced Proctoring Features</h2>
+                    <p class="section-subtitle">Comprehensive Monitoring for Exam Integrity</p>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <img src="{% static 'images/face-recognition-icon.svg' %}" alt="Face Recognition"
+                                class="img-fluid">
+                        </div>
+                        <h3>Face verification</h3>
+                        <p>The System opens the exam only after facial verification. The student uploads his picture
+                            during registration, and it is used in all his exams to make sure he doesn't leave the
+                            examination place.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <img src="{% static 'images/browser-detection-icon.svg' %}" alt="Browser Tab Detection"
+                                class="img-fluid">
+                        </div>
+                        <h3>Browser Tab Switching Detection</h3>
+                        <p>This system will monitor tab switching and flag any unauthorized attempts during the exam.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <img src="{% static 'images/object-detection-icon.svg' %}" alt="Object Detection"
+                                class="img-fluid">
+                        </div>
+                        <h3>Object Detection</h3>
+                        <p>This system will detect unauthorized objects like books and smartphones during the exam.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <img src="{% static 'images/gaze-detection-icon.svg' %}" alt="Gaze Detection"
+                                class="img-fluid">
+                        </div>
+                        <h3>Gaze Detection</h3>
+                        <p>This system will detect gaze movement to ensure candidates stay focused on the exam screen.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <img src="{% static 'images/multi-person-icon.svg' %}" alt="Multiple Person Detection"
+                                class="img-fluid">
+                        </div>
+                        <h3>Multiple Person Detection</h3>
+                        <p>This system will detect the presence of multiple individuals during the exam to ensure proper
+                            authentication.</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <img src="{% static 'images/audio-analysis-icon.svg' %}" alt="Audio Analysis"
+                                class="img-fluid">
+                        </div>
+                        <h3>Audio Analysis</h3>
+                        <p>This system will record and analyze background sounds to detect any suspicious noises during
+                            the exam.</p>
+                    </div>
+                </div>
+
+            </div>
+            <div class="row mt-4">
+                <div class="col-12 text-center">
+                    <p class="data-storage-note">
+                        <strong>Secure Data Management:</strong> All collected data is securely stored in PostgreSQL for
+                        comprehensive review and reporting.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Role Overview Section -->
+        <section class="role-overview-section">
+            <div class="container">
+                <div class="row">
+                    <div class="col-12 text-center mb-5">
+                        <h2 class="section-title">Role Overview</h2>
+                        <p class="section-subtitle">Comprehensive platform designed for every educational stakeholder
+                        </p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <div class="role-card">
+                            <div class="role-icon">
+                                🏛️
+                            </div>
+                            <h3>Admin</h3>
+                            <h4>Exam Cell</h4>
+                            <ul class="role-features">
+                                <li>Manages teachers</li>
+                                <li>Reviews malpractice reports</li>
+                                <li>Institution-wide analytics</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="role-card">
+                            <div class="role-icon">
+                                📘
+                            </div>
+                            <h3>Teacher</h3>
+                            <h4>Education Hub</h4>
+                            <ul class="role-features">
+                                <li>Creates question papers</li>
+                                <li>Schedules exams</li>
+                                <li>Live student monitoring</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="role-card">
+                            <div class="role-icon">
+                                🎓
+                            </div>
+                            <h3>Student</h3>
+                            <h4>Exam Portal</h4>
+                            <ul class="role-features">
+                                <li>Secure login</li>
+                                <li>AI-monitored exam environment</li>
+                                <li>Instant result access</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="about-section">
+            <div class="container">
+                <div class="row">
+                    <div class="col-12 text-center mb-5">
+                        <h2 class="section-title">About AI Proctor</h2>
+                        <p class="section-subtitle">The Future of Academic Integrity is Here</p>
+                    </div>
+                </div>
+
+                <!-- Hero About Card -->
+                <div class="row mb-5">
+                    <div class="col-12">
+                        <div class="about-hero-card">
+                            <div class="about-hero-content">
+                                <div class="about-badge">
+                                    <span class="badge-text">TRUSTED BY 500+ INSTITUTIONS</span>
+                                </div>
+                                <h3 class="about-hero-title">Revolutionizing Online Education</h3>
+                                <p class="about-hero-description">
+                                    We combine cutting-edge artificial intelligence with advanced computer vision to
+                                    create the most sophisticated exam proctoring system in the world. Our technology
+                                    ensures academic integrity while maintaining student comfort and privacy.
+                                </p>
+                                <div class="about-hero-stats">
+                                    <div class="hero-stat">
+                                        <div class="hero-stat-number">99.9%</div>
+                                        <div class="hero-stat-label">Detection Accuracy</div>
+                                    </div>
+                                    <div class="hero-stat">
+                                        <div class="hero-stat-number">2M+</div>
+                                        <div class="hero-stat-label">Exams Monitored</div>
+                                    </div>
+                                    <div class="hero-stat">
+                                        <div class="hero-stat-number">150+</div>
+                                        <div class="hero-stat-label">Countries</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Technology Grid -->
+                <div class="row mb-5">
+                    <div class="col-12 text-center mb-4">
+                        <h3 class="tech-grid-title">Powered by Advanced Technology</h3>
+                    </div>
+                    <div class="col-12">
+                        <div class="tech-grid">
+                            <div class="tech-card tech-card-1">
+                                <div class="tech-card-header">
+                                    <div class="tech-card-icon">🧠</div>
+                                    <h4>Neural Networks</h4>
+                                </div>
+                                <p>Deep learning algorithms that understand human behavior patterns with unprecedented
+                                    accuracy.</p>
+                                <div class="tech-card-progress">
+                                    <div class="progress-fill" style="width: 95%"></div>
+                                </div>
+                            </div>
+                            <div class="tech-card tech-card-2">
+                                <div class="tech-card-header">
+                                    <div class="tech-card-icon">�️</div>
+                                    <h4>Computer Vision</h4>
+                                </div>
+                                <p>Real-time facial recognition and object detection powered by advanced image
+                                    processing.</p>
+                                <div class="tech-card-progress">
+                                    <div class="progress-fill" style="width: 98%"></div>
+                                </div>
+                            </div>
+                            <div class="tech-card tech-card-3">
+                                <div class="tech-card-header">
+                                    <div class="tech-card-icon">🔊</div>
+                                    <h4>Audio Analysis</h4>
+                                </div>
+                                <p>Sophisticated sound pattern recognition to detect unauthorized communication
+                                    attempts.</p>
+                                <div class="tech-card-progress">
+                                    <div class="progress-fill" style="width: 92%"></div>
+                                </div>
+                            </div>
+                            <div class="tech-card tech-card-4">
+                                <div class="tech-card-header">
+                                    <div class="tech-card-icon">📊</div>
+                                    <h4>Behavioral Analytics</h4>
+                                </div>
+                                <p>Machine learning models that analyze and flag suspicious behavior patterns instantly.
+                                </p>
+                                <div class="tech-card-progress">
+                                    <div class="progress-fill" style="width: 96%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Features Showcase -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="features-showcase">
+                            <div class="showcase-header">
+                                <h3>Why Institutions Choose AI Proctor</h3>
+                                <p>Industry-leading features that set us apart</p>
+                            </div>
+                            <div class="showcase-grid">
+                                <div class="showcase-item">
+                                    <div class="showcase-icon">
+                                        <i class="fas fa-shield-virus"></i>
+                                    </div>
+                                    <h4>Military-Grade Security</h4>
+                                    <p>Bank-level encryption and security protocols protect all exam data and student
+                                        information.</p>
+                                </div>
+                                <div class="showcase-item">
+                                    <div class="showcase-icon">
+                                        <i class="fas fa-users"></i>
+                                    </div>
+                                    <h4>Scalable Solution</h4>
+                                    <p>From small classrooms to university-wide deployments, our system scales
+                                        seamlessly.</p>
+                                </div>
+                                <div class="showcase-item">
+                                    <div class="showcase-icon">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                    <h4>Advanced Analytics</h4>
+                                    <p>Comprehensive reporting and insights help educators understand exam integrity
+                                        metrics.</p>
+                                </div>
+                                <div class="showcase-item">
+                                    <div class="showcase-icon">
+                                        <i class="fas fa-globe-americas"></i>
+                                    </div>
+                                    <h4>Global Compliance</h4>
+                                    <p>Fully compliant with international education standards and privacy regulations.
+                                    </p>
+                                </div>
+                                <div class="showcase-item">
+                                    <div class="showcase-icon">
+                                        <i class="fas fa-clock"></i>
+                                    </div>
+                                    <h4>24/7 Availability</h4>
+                                    <p>Round-the-clock monitoring and support for exams across all time zones.</p>
+                                </div>
+                                <div class="showcase-item">
+                                    <div class="showcase-icon">
+                                        <i class="fas fa-mobile-alt"></i>
+                                    </div>
+                                    <h4>Cross-Platform</h4>
+                                    <p>Works seamlessly on desktop, tablet, and mobile devices with consistent
+                                        performance.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="contact-section">
+            <div class="container">
+                <div class="row">
+                    <div class="col-12 text-center mb-5">
+                        <h2 class="section-title">Contact Us</h2>
+                        <p class="section-subtitle">Get in Touch for More Information</p>
+                    </div>
+                </div>
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <div id="contact-status" class="alert d-none mb-4" role="alert"></div>
+                        <form class="contact-form" id="contact-form">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <input type="text" name="from_name" class="form-control" placeholder="Your Name" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <input type="email" name="reply_to" class="form-control" placeholder="Your Email" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <input type="text" name="subject" class="form-control" placeholder="Subject" required>
+                            </div>
+                            <div class="mb-3">
+                                <textarea name="message" class="form-control" rows="5" placeholder="Your Message" required></textarea>
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-lg" id="contact-submit-button">Send Message</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer text-center py-4">
+            <div class="container">
+                <div class="row">
+                    <div class="col-12">
+                        <p>&copy; 2025 AI Proctor. All Rights Reserved.</p>
+                        <div class="footer-links">
+                            <a href="#">Privacy Policy</a>
+                            <a href="#">Terms of Service</a>
+                            <a href="#contact">Contact</a>
+                        </div>
+                        <div class="social-links mt-3">
+                            <a href="https://facebook.com/aiproctor" class="text-light mx-2"><i
+                                    class="fab fa-facebook-f"></i></a>
+                            <a href="https://twitter.com/aiproctor" class="text-light mx-2"><i
+                                    class="fab fa-twitter"></i></a>
+                            <a href="https://linkedin.com/company/aiproctor" class="text-light mx-2"><i
+                                    class="fab fa-linkedin-in"></i></a>
+                            <a href="https://instagram.com/aiproctor" class="text-light mx-2"><i
+                                    class="fab fa-instagram"></i></a>
+                        </div>
+                    </div>
+        </footer>
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+        <script>
+            // Initialize counters animation
+            document.addEventListener('DOMContentLoaded', function () {
+                const counters = document.querySelectorAll('.stat-number');
+
+                counters.forEach(counter => {
+                    const target = parseFloat(counter.getAttribute('data-count'));
+                    let current = 0;
+                    const increment = target / 100;
+                    const timer = setInterval(() => {
+                        current += increment;
+                        if (current >= target) {
+                            clearInterval(timer);
+                            current = target;
+                        }
+                        counter.textContent = current.toFixed(1);
+                    }, 20);
+                });
+
+                const contactForm = document.getElementById('contact-form');
+                const contactStatus = document.getElementById('contact-status');
+                const contactSubmitButton = document.getElementById('contact-submit-button');
+                const emailJsConfig = {
+                    publicKey: '{{ vOi9KMknmv6TNTD7T|default:""|escapejs }}',
+                    serviceId: '{{ service_49jn47i|default:""|escapejs }}',
+                    templateId: '{{template_hg4qhaq|default:""|escapejs }}'
+                };
+
+                const setContactStatus = (type, message) => {
+                    contactStatus.className = `alert alert-${type} mb-4`;
+                    contactStatus.textContent = message;
+                    contactStatus.classList.remove('d-none');
+                };
+
+                if (contactForm && contactStatus && contactSubmitButton) {
+                    if (
+                        emailJsConfig.publicKey &&
+                        emailJsConfig.serviceId &&
+                        emailJsConfig.templateId
+                    ) {
+                        emailjs.init({
+                            publicKey: emailJsConfig.publicKey
+                        });
+                    }
+
+                    contactForm.addEventListener('submit', async function (event) {
+                        event.preventDefault();
+
+                        const formData = new FormData(contactForm);
+                        const templateParams = {
+                            from_name: (formData.get('from_name') || '').toString().trim(),
+                            reply_to: (formData.get('reply_to') || '').toString().trim(),
+                            subject: (formData.get('subject') || '').toString().trim(),
+                            message: (formData.get('message') || '').toString().trim()
+                        };
+
+                        if (!templateParams.from_name || templateParams.from_name.length < 2) {
+                            setContactStatus('danger', 'Please enter your name.');
+                            return;
+                        }
+
+                        if (!templateParams.reply_to) {
+                            setContactStatus('danger', 'Please enter your email address.');
+                            return;
+                        }
+
+                        if (!templateParams.subject || templateParams.subject.length < 3) {
+                            setContactStatus('danger', 'Please enter a subject with at least 3 characters.');
+                            return;
+                        }
+
+                        if (!templateParams.message || templateParams.message.length < 10) {
+                            setContactStatus('danger', 'Please enter a message with at least 10 characters.');
+                            return;
+                        }
+
+                        if (
+                            !emailJsConfig.publicKey ||
+                            !emailJsConfig.serviceId ||
+                            !emailJsConfig.templateId
+                        ) {
+                            setContactStatus('warning', 'Set EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID, and EMAILJS_TEMPLATE_ID in your .env file before sending messages.');
+                            return;
+                        }
+
+                        contactSubmitButton.disabled = true;
+                        contactSubmitButton.textContent = 'Sending...';
+                        contactStatus.classList.add('d-none');
+
+                        try {
+                            await emailjs.send(
+                                emailJsConfig.serviceId,
+                                emailJsConfig.templateId,
+                                templateParams
+                            );
+                            setContactStatus('success', 'Your message has been sent successfully.');
+                            contactForm.reset();
+                        } catch (error) {
+                            setContactStatus('danger', 'We could not send your message right now. Please try again later.');
+                        } finally {
+                            contactSubmitButton.disabled = false;
+                            contactSubmitButton.textContent = 'Send Message';
+                        }
+                    });
+                }
+            });
+        </script>
+</body>
+
+</html>

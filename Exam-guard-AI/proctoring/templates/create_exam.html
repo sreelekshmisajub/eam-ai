@@ -1,0 +1,350 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Question Paper - ExamGuard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .question-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .question-number {
+            background: #667eea;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .option-input {
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-add-question {
+            background: #28a745;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .btn-add-question:hover {
+            background: #218838;
+        }
+
+        .btn-remove-question {
+            background: #dc3545;
+            border: none;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            color: white;
+            font-size: 0.8rem;
+        }
+
+        .exam-form {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .form-label {
+            color: #333;
+            font-weight: 600;
+        }
+
+        h4,
+        h2 {
+            color: #0f172a !important;
+            /* Extremely dark slate */
+            font-weight: 800 !important;
+        }
+
+        h2 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            border-bottom: 4px solid #667eea;
+            display: inline-block;
+            padding-bottom: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">📘 ExamGuard Teacher</a>
+            <div class="d-flex ms-auto">
+                <span class="navbar-text me-3">Welcome, {{ teacher.name }}</span>
+                <a href="{% url 'home' %}" class="btn btn-outline-light btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="page-header mb-4 p-4 bg-white rounded-3 shadow-sm border-start border-primary border-5">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 class="mb-0 text-primary fw-bold"><i class="fas fa-file-signature me-2"></i>Create Question
+                            Paper</h2>
+                        <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Exam Details Form -->
+                <div class="exam-form">
+                    <h4 class="mb-4">Exam Details</h4>
+                    <form id="examDetailsForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="examTitle" class="form-label">Exam Title *</label>
+                                <input type="text" class="form-control" id="examTitle" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="subject" class="form-label">Subject *</label>
+                                <input type="text" class="form-control" id="subject" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="duration" class="form-label">Duration (minutes) *</label>
+                                <input type="number" class="form-control" id="duration" min="15" max="180" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="totalMarks" class="form-label">Total Marks *</label>
+                                <input type="number" class="form-control" id="totalMarks" min="10" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="instructions" class="form-label">Instructions</label>
+                            <textarea class="form-control" id="instructions" rows="3"
+                                placeholder="Enter exam instructions for students"></textarea>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Questions Section -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4>Questions (MCQ Only)</h4>
+                    <button type="button" class="btn btn-add-question" onclick="addQuestion()">
+                        <i class="fas fa-plus me-2"></i>Add Question
+                    </button>
+                </div>
+
+                <div id="questionsContainer">
+                    <!-- Questions will be added here dynamically -->
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-between mt-4">
+                    <button type="button" class="btn btn-secondary" onclick="saveDraft()">
+                        <i class="fas fa-save me-2"></i>Save Draft
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="publishExam()">
+                        <i class="fas fa-paper-plane me-2"></i>Publish Exam
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let questionCount = 0;
+        let questions = [];
+
+        function addQuestion() {
+            questionCount++;
+            const questionId = `question_${questionCount}`;
+
+            const questionHtml = `
+                <div class="question-card" id="${questionId}">
+                    <div class="question-header">
+                        <span class="question-number">Question ${questionCount}</span>
+                        <button type="button" class="btn-remove-question" onclick="removeQuestion('${questionId}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Question Text *</label>
+                        <textarea class="form-control question-text" rows="2" required></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Question Type</label>
+                            <select class="form-control question-type" disabled>
+                                <option value="mcq" selected>Multiple Choice</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Marks *</label>
+                            <input type="number" class="form-control question-marks" min="1" required>
+                        </div>
+                    </div>
+                    <div class="mcq-options">
+                        <label class="form-label">Options</label>
+                        <div class="option-input">
+                            <input type="text" class="form-control option-a" placeholder="Option A" required>
+                        </div>
+                        <div class="option-input">
+                            <input type="text" class="form-control option-b" placeholder="Option B" required>
+                        </div>
+                        <div class="option-input">
+                            <input type="text" class="form-control option-c" placeholder="Option C" required>
+                        </div>
+                        <div class="option-input">
+                            <input type="text" class="form-control option-d" placeholder="Option D" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Correct Answer *</label>
+                            <select class="form-control correct-answer">
+                                <option value="">Select correct option</option>
+                                <option value="A">Option A</option>
+                                <option value="B">Option B</option>
+                                <option value="C">Option C</option>
+                                <option value="D">Option D</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('questionsContainer').insertAdjacentHTML('beforeend', questionHtml);
+        }
+
+        function removeQuestion(questionId) {
+            document.getElementById(questionId).remove();
+            updateQuestionNumbers();
+        }
+
+        function updateQuestionNumbers() {
+            const questions = document.querySelectorAll('.question-card');
+            questions.forEach((question, index) => {
+                const numberElement = question.querySelector('.question-number');
+                numberElement.textContent = `Question ${index + 1}`;
+            });
+        }
+
+        function collectQuestions() {
+            questions = [];
+            const questionCards = document.querySelectorAll('.question-card');
+
+            questionCards.forEach((card, index) => {
+                const question = {
+                    text: card.querySelector('.question-text').value.trim(),
+                    type: 'mcq',
+                    marks: parseInt(card.querySelector('.question-marks').value) || 1,
+                    correct_answer: card.querySelector('.correct-answer').value
+                };
+
+                question.option_a = card.querySelector('.option-a').value.trim();
+                question.option_b = card.querySelector('.option-b').value.trim();
+                question.option_c = card.querySelector('.option-c').value.trim();
+                question.option_d = card.querySelector('.option-d').value.trim();
+
+                questions.push(question);
+            });
+
+            return questions;
+        }
+
+        function saveDraft() {
+            submitExamData('draft');
+        }
+
+        function publishExam() {
+            // Validate exam details
+            if (!document.getElementById('examTitle').value || !document.getElementById('subject').value) {
+                alert('Please fill in all exam details');
+                return;
+            }
+
+            // Validate questions
+            const questionCards = document.querySelectorAll('.question-card');
+            if (questionCards.length === 0) {
+                alert('Please add at least one question');
+                return;
+            }
+
+            const questions = collectQuestions();
+            const incompleteQuestion = questions.find(question =>
+                !question.text ||
+                !question.option_a ||
+                !question.option_b ||
+                !question.option_c ||
+                !question.option_d ||
+                !question.correct_answer
+            );
+
+            if (incompleteQuestion) {
+                alert('Please complete all MCQ fields, including all four options and the correct answer.');
+                return;
+            }
+
+            submitExamData('published');
+        }
+
+        function submitExamData(status) {
+            const examData = {
+                title: document.getElementById('examTitle').value,
+                subject: document.getElementById('subject').value,
+                duration: parseInt(document.getElementById('duration').value) || 60,
+                total_marks: parseInt(document.getElementById('totalMarks').value) || 100,
+                instructions: document.getElementById('instructions').value,
+                questions: collectQuestions(),
+                status: status
+            };
+
+            fetch("{% url 'create_exam' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify(examData)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = '{% url "teacher_dashboard" %}';
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    alert('Request failed: ' + error);
+                });
+        }
+
+        // Add first question by default
+        document.addEventListener('DOMContentLoaded', function () {
+            addQuestion();
+        });
+    </script>
+</body>
+
+</html>

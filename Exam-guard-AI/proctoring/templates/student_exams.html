@@ -1,0 +1,92 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+{% if not verification_status.can_take_exams %}
+<div class="alert alert-{% if verification_status.level == 'danger' %}danger{% elif verification_status.level == 'warning' %}warning{% else %}secondary{% endif %} border-0 mb-4">
+    <strong>Exam access locked:</strong> {{ verification_status.message }}
+    <a href="{% url 'student_profile' %}" class="btn btn-sm btn-outline-dark rounded-pill ms-2 px-3">Open profile</a>
+</div>
+{% endif %}
+
+<div class="surface-card mb-4">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Filter Exams</h2>
+        </div>
+    </div>
+    <div class="p-4 pt-3">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Department view</label>
+                <select class="form-select" name="department">
+                    {% for option in department_filters %}
+                        <option value="{{ option.value }}" {% if selected_department == option.value %}selected{% endif %}>{{ option.label }} ({{ option.count }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-8 d-flex gap-2 justify-content-md-end">
+                <a href="{% url 'student_exams' %}" class="btn btn-outline-secondary rounded-pill px-4">Reset</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">Apply Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for row in exam_rows %}
+        <div class="col-lg-6">
+            <div class="surface-card h-100">
+                <div class="p-4">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                        <div>
+                            <span class="status-pill {% if row.availability == 'live' %}success{% else %}warning{% endif %} mb-2">{{ row.status_label }}</span>
+                            <h3 class="fw-bold mb-1">{{ row.paper.exam_name }}</h3>
+                            <div class="text-muted">{{ row.paper.description|default:"Secure online examination" }}</div>
+                        </div>
+                        <span class="status-pill neutral">{{ row.paper.duration }} min</span>
+                    </div>
+
+                    <div class="info-pair">
+                        <span class="text-muted">Department</span>
+                        <strong>{{ row.department_name }}</strong>
+                    </div>
+                    <div class="info-pair">
+                        <span class="text-muted">Teacher</span>
+                        <strong>{{ row.teacher_name }}</strong>
+                    </div>
+                    <div class="info-pair">
+                        <span class="text-muted">Schedule</span>
+                        <strong>
+                            {{ row.start_label }}
+                        </strong>
+                    </div>
+                    <div class="info-pair">
+                        <span class="text-muted">Rules</span>
+                        <strong>{{ row.rules_summary|join:", " }}</strong>
+                    </div>
+
+                    <div class="mt-4 d-flex flex-wrap gap-2">
+                        <a href="{% url 'student_exam_instructions' row.paper.id %}" class="btn btn-outline-primary rounded-pill px-3">Instructions</a>
+                        {% if row.can_start and verification_status.can_take_exams %}
+                            <a href="{% url 'student_exam_verify' row.paper.id %}" class="btn btn-primary rounded-pill px-3">Verify & Start</a>
+                        {% elif row.can_start %}
+                            <a href="{% url 'student_profile' %}" class="btn btn-outline-secondary rounded-pill px-3">Admin Approval Required</a>
+                        {% else %}
+                            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" disabled>Starts later</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="surface-card">
+                <div class="empty-state">
+                    <i class="fas fa-folder-open fs-2 mb-3"></i>
+                    <div class="fw-semibold mb-1">No eligible exams found</div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

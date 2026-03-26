@@ -1,0 +1,46 @@
+<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gazeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f093fb;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#f5576c;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Eye Shape -->
+  <ellipse cx="60" cy="60" rx="45" ry="25" fill="url(#gazeGrad)" opacity="0.9"/>
+  
+  <!-- Eye White -->
+  <ellipse cx="60" cy="60" rx="40" ry="20" fill="white" opacity="0.9"/>
+  
+  <!-- Iris -->
+  <circle cx="60" cy="60" r="12" fill="#1a1a2e"/>
+  
+  <!-- Pupil -->
+  <circle cx="60" cy="60" r="6" fill="black">
+    <animate attributeName="cx" values="55;65;55" dur="4s" repeatCount="indefinite"/>
+  </circle>
+  
+  <!-- Eye Light Reflection -->
+  <circle cx="63" cy="57" r="2" fill="white" opacity="0.8"/>
+  
+  <!-- Gaze Tracking Lines -->
+  <g opacity="0.6">
+    <line x1="60" y1="60" x2="30" y2="30" stroke="#00ff88" stroke-width="1" stroke-dasharray="3,2">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+    </line>
+    <line x1="60" y1="60" x2="90" y2="30" stroke="#00ff88" stroke-width="1" stroke-dasharray="3,2">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" begin="0.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="60" y1="60" x2="30" y2="90" stroke="#00ff88" stroke-width="1" stroke-dasharray="3,2">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" begin="1s" repeatCount="indefinite"/>
+    </line>
+    <line x1="60" y1="60" x2="90" y2="90" stroke="#00ff88" stroke-width="1" stroke-dasharray="3,2">
+      <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" begin="1.5s" repeatCount="indefinite"/>
+    </line>
+  </g>
+  
+  <!-- Focus Indicator -->
+  <circle cx="60" cy="60" r="35" fill="none" stroke="#00ff88" stroke-width="1" opacity="0.4">
+    <animate attributeName="r" values="35;40;35" dur="3s" repeatCount="indefinite"/>
+  </circle>
+</svg>

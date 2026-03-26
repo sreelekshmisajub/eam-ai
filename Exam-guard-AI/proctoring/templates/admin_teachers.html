@@ -1,0 +1,167 @@
+{% extends "admin_base.html" %}
+
+{% block page_actions %}
+<a href="{% url 'teacher_registration_page' %}" class="btn btn-primary rounded-pill px-4 fw-semibold">
+    <i class="fas fa-user-plus me-2"></i>Add Teacher
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Total Teachers</div>
+            <div class="summary-value">{{ nav_stats.teachers }}</div>
+            <div class="summary-foot">Exam creation and invigilation accounts</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Departments Covered</div>
+            <div class="summary-value">{{ department_count }}</div>
+            <div class="summary-foot">Available teaching departments</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Active Teachers</div>
+            <div class="summary-value">{{ active_teachers }}</div>
+            <div class="summary-foot">Currently allowed to conduct exams</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Inactive Teachers</div>
+            <div class="summary-value">{{ inactive_teachers }}</div>
+            <div class="summary-foot">Temporarily blocked accounts</div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Teacher Directory</h2>
+            <p class="section-note">Manage teacher accounts, status, and exam responsibilities.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table table-admin">
+                <thead>
+                    <tr>
+                        <th>Teacher</th>
+                        <th>Employee ID</th>
+                        <th>Department</th>
+                        <th>Subjects</th>
+                        <th>Permissions</th>
+                        <th>Papers</th>
+                        <th>Live Exams</th>
+                        <th>Alerts</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in teachers %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ row.teacher.name }}</div>
+                            <div class="text-muted small">{{ row.teacher.email }}</div>
+                        </td>
+                        <td>{{ row.teacher.employee_id }}</td>
+                        <td>{{ row.teacher.department.name|default:"Exam Cell" }}</td>
+                        <td>{{ row.teacher.subjects|default:"Not assigned" }}</td>
+                        <td>
+                            <div class="text-muted small">Create papers</div>
+                            <div class="text-muted small">Schedule and monitor</div>
+                            <div class="text-muted small">View results</div>
+                        </td>
+                        <td>{{ row.paper_count }}</td>
+                        <td>{{ row.live_count }}</td>
+                        <td>{{ row.alert_count }}</td>
+                        <td>
+                            <span class="status-pill {% if row.teacher.is_active %}success{% else %}danger{% endif %}">
+                                {% if row.teacher.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="toolbar-actions justify-content-end">
+                                <button class="btn btn-outline-primary btn-sm rounded-pill toggle-status" data-id="{{ row.teacher.id }}">
+                                    {% if row.teacher.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm rounded-pill delete-teacher" data-id="{{ row.teacher.id }}">
+                                    Remove
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="empty-state">No teacher accounts have been added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function csrfToken() {
+        return '{{ csrf_token }}';
+    }
+
+    document.querySelectorAll('.toggle-status').forEach((button) => {
+        button.addEventListener('click', () => {
+            const teacherId = button.dataset.id;
+            if (!confirm('Change the status of this teacher account?')) {
+                return;
+            }
+
+            fetch(`/admin/toggle-teacher/${teacherId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+                .then((response) => response.json())
+                .then((data) => {
+                    if (data.success) {
+                        window.location.reload();
+                    } else {
+                        alert(data.error || 'Unable to update teacher status.');
+                    }
+                });
+        });
+    });
+
+    document.querySelectorAll('.delete-teacher').forEach((button) => {
+        button.addEventListener('click', () => {
+            const teacherId = button.dataset.id;
+            if (!confirm('Delete this teacher account? This removes the related login as well.')) {
+                return;
+            }
+
+            fetch(`/admin/delete-teacher/${teacherId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+                .then((response) => response.json())
+                .then((data) => {
+                    if (data.success) {
+                        window.location.reload();
+                    } else {
+                        alert(data.error || 'Unable to delete teacher.');
+                    }
+                });
+        });
+    });
+</script>
+{% endblock %}

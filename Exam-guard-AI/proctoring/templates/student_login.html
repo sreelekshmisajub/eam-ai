@@ -1,0 +1,191 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Login - ExamGuard AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(14, 165, 233, 0.18), transparent 26%),
+                radial-gradient(circle at bottom right, rgba(249, 115, 22, 0.18), transparent 24%),
+                linear-gradient(135deg, #ecfeff 0%, #eff6ff 50%, #fff7ed 100%);
+        }
+
+        .card-shell {
+            width: min(520px, 100%);
+            padding: 34px;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 28px 70px rgba(15, 23, 42, 0.12);
+        }
+
+        .hero-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border-radius: 999px;
+            padding: 10px 14px;
+            background: rgba(14, 165, 233, 0.12);
+            color: #0369a1;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 18px;
+        }
+
+        .form-control {
+            border-radius: 14px;
+            padding: 12px 14px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+        }
+
+        .form-control:focus {
+            border-color: rgba(14, 165, 233, 0.8);
+            box-shadow: 0 0 0 0.22rem rgba(14, 165, 233, 0.12);
+        }
+
+        .btn-login {
+            border-radius: 14px;
+            padding: 12px 18px;
+            background: #0ea5e9;
+            border-color: #0ea5e9;
+        }
+
+        .btn-login:hover,
+        .btn-login:focus {
+            background: #0284c7;
+            border-color: #0284c7;
+        }
+
+        .alert {
+            border-radius: 14px;
+        }
+    </style>
+    {% include "includes/password_toggle_styles.html" %}
+</head>
+<body>
+    <div class="card-shell">
+        <div class="hero-tag">
+            <i class="fas fa-user-graduate"></i>
+            Student Access
+        </div>
+
+        <h1 class="h3 fw-bold mb-2">Student Login</h1>
+        <p class="text-muted mb-4">Enter your college email or student ID and your password to open the dashboard.</p>
+
+        <div id="alertBox">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <form id="loginForm" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="identifier" class="form-label fw-semibold">Email or College ID</label>
+                <input type="text" class="form-control" id="identifier" name="identifier" required>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="form-label fw-semibold">Password</label>
+                <div class="password-toggle-group">
+                    <input type="password" class="form-control" id="password" name="password" required>
+                    <button type="button" class="password-toggle" aria-label="Show password">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-between">
+                <a href="{% url 'home' %}" class="btn btn-outline-secondary px-4">Back</a>
+                <div class="d-flex gap-3">
+                    <a href="{% url 'common_registration' %}" class="btn btn-outline-secondary px-4">Register</a>
+                    <button type="submit" class="btn btn-login text-white px-4" id="loginBtn">
+                        <i class="fas fa-right-to-bracket me-2"></i>Login
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% include "includes/password_toggle_script.html" %}
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const alertBox = document.getElementById('alertBox');
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === `${name}=`) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function showAlert(message, type) {
+            alertBox.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const identifier = document.getElementById('identifier').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!identifier || !password) {
+                showAlert('Enter your email or college ID and password.', 'danger');
+                return;
+            }
+
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Signing in...';
+
+            try {
+                const formData = new FormData(loginForm);
+                formData.append('role', 'student');
+
+                const response = await fetch('{% url "role_login" %}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                    },
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    window.location.href = data.redirect_url;
+                    return;
+                }
+
+                showAlert(data.error || 'Login failed. Please verify your credentials.', 'danger');
+            } catch (error) {
+                showAlert('Unable to log in right now. Please try again.', 'danger');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = '<i class="fas fa-right-to-bracket me-2"></i>Login';
+            }
+        });
+    </script>
+</body>
+</html>

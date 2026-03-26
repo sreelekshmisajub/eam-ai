@@ -1,0 +1,54 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Exam History</h2>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Exam</th>
+                        <th>Department</th>
+                        <th>Teacher</th>
+                        <th>Status</th>
+                        <th>Warnings</th>
+                        <th>Timeline</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in attempts %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ attempt.exam_name }}</div>
+                                <div class="small text-muted">{{ attempt.description|default:"Secure online examination" }}</div>
+                            </td>
+                            <td>{{ attempt.department.name|default:"General" }}</td>
+                            <td>{{ attempt.teacher.name|default:"Exam Cell" }}</td>
+                            <td>
+                                <span class="status-pill {% if attempt.status == 'completed' %}success{% elif attempt.status == 'ongoing' %}warning{% elif attempt.status == 'cancelled' %}danger{% else %}neutral{% endif %}">
+                                    {{ attempt.status|title }}
+                                </span>
+                            </td>
+                            <td>{{ attempt.warning_count }}</td>
+                            <td>
+                                <div class="small text-muted">Created {{ attempt.created_at|date:"d M Y, h:i A" }}</div>
+                                {% if attempt.started_at %}<div class="small text-muted">Started {{ attempt.started_at|date:"d M Y, h:i A" }}</div>{% endif %}
+                                {% if attempt.completed_at %}<div class="small text-muted">Closed {{ attempt.completed_at|date:"d M Y, h:i A" }}</div>{% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">No exam attempts have been recorded yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

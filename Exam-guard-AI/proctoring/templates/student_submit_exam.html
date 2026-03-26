@@ -1,0 +1,84 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Confirm Submission</h2>
+                    <p class="section-note">Review your progress before you submit the exam permanently.</p>
+                </div>
+            </div>
+            <div class="p-4 pt-3">
+                <div class="alert alert-warning border-0">
+                    After submission, you will not be able to re-open the exam or change your answers.
+                </div>
+                <div class="metric-grid mb-4">
+                    <div class="surface-card metric-card">
+                        <div class="metric-icon" style="background:#e8f2ff;color:#1170d6;"><i class="fas fa-list"></i></div>
+                        <p class="metric-number">{{ total_questions }}</p>
+                        <p class="metric-label">Total questions</p>
+                    </div>
+                    <div class="surface-card metric-card">
+                        <div class="metric-icon" style="background:#def6ea;color:#138757;"><i class="fas fa-pen-to-square"></i></div>
+                        <p class="metric-number">{{ answered_count }}</p>
+                        <p class="metric-label">Answered questions</p>
+                    </div>
+                    <div class="surface-card metric-card">
+                        <div class="metric-icon" style="background:#fff4dd;color:#ba7a10;"><i class="fas fa-hourglass-half"></i></div>
+                        <p class="metric-number">{{ unanswered_count }}</p>
+                        <p class="metric-label">Unanswered questions</p>
+                    </div>
+                </div>
+
+                <div class="list-row mb-4">
+                    <div class="fw-bold mb-2">{{ exam.exam_name }}</div>
+                    <div class="text-muted">{{ paper.description|default:"Secure online examination" }}</div>
+                    <div class="small text-muted mt-2">{{ exam.department.name|default:"General" }} · {{ exam.duration }} minutes · {{ exam.warning_count }} warning(s)</div>
+                </div>
+
+                <form method="post" class="d-flex gap-2 flex-wrap justify-content-end">
+                    {% csrf_token %}
+                    <a href="{% url 'student_exam_start' exam.id %}" class="btn btn-outline-secondary rounded-pill px-4">Back to Exam</a>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4">Submit Final Answers</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Recent Alerts</h2>
+                    <p class="section-note">Latest AI monitoring warnings from this exam attempt.</p>
+                </div>
+            </div>
+            <div class="p-4 pt-3">
+                {% if warning_events %}
+                    <div class="list-stack">
+                        {% for event in warning_events %}
+                            <div class="list-row">
+                                <div class="d-flex justify-content-between align-items-start gap-3">
+                                    <div>
+                                        <div class="fw-bold">{{ event.event_type|default:"Security event"|title }}</div>
+                                        <div class="text-muted small">{{ event.description|default:"AI monitoring flagged this activity for review." }}</div>
+                                    </div>
+                                    <span class="status-pill {% if event.severity == 'high' %}danger{% elif event.severity == 'medium' %}warning{% else %}neutral{% endif %}">{{ event.severity|upper }}</span>
+                                </div>
+                                <div class="small text-muted mt-2">{{ event.timestamp|date:"d M Y, h:i A" }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <i class="fas fa-shield-check fs-2 mb-3"></i>
+                        <div>No alerts were logged for this attempt.</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

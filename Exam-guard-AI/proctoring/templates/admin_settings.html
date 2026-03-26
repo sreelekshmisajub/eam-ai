@@ -1,0 +1,145 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+<form method="post" class="surface-card" id="admin-settings-form">
+    {% csrf_token %}
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">System Configuration</h2>
+            <p class="section-note">Set the institution-wide defaults used while scheduling and monitoring online exams.</p>
+        </div>
+        <div class="toolbar-actions">
+            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                <i class="fas fa-floppy-disk me-2"></i>Save Settings
+            </button>
+        </div>
+    </div>
+
+    <div class="p-4">
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Maximum Warnings</label>
+                <input type="number" name="max_warnings" class="form-control form-control-lg" min="1" max="20" step="1" required value="{{ config.max_warnings }}">
+                <div class="form-text">After this limit, the exam is terminated automatically.</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Grace Period (seconds)</label>
+                <input type="number" name="grace_period" class="form-control form-control-lg" min="0" max="60" step="1" required value="{{ config.grace_period }}">
+                <div class="form-text">Initial delay before the first AI warning counts.</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Detection Cooldown (seconds)</label>
+                <input type="number" name="cooldown" class="form-control form-control-lg" min="1" max="60" step="1" required value="{{ config.cooldown }}">
+                <div class="form-text">Minimum gap between two consecutive warning increments.</div>
+            </div>
+        </div>
+
+        <div class="settings-list">
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="webcam_monitoring" data-safeguard {% if config.webcam_monitoring %}checked{% endif %}>
+                <span class="fw-semibold">Enable webcam monitoring by default</span>
+                <div class="text-muted small mt-1">New exams should expect camera-based invigilation unless a teacher changes the rule.</div>
+            </label>
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="microphone_monitoring" data-safeguard {% if config.microphone_monitoring %}checked{% endif %}>
+                <span class="fw-semibold">Enable microphone monitoring by default</span>
+                <div class="text-muted small mt-1">Use audio anomaly checks as part of the exam policy baseline.</div>
+            </label>
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="fullscreen_required" data-safeguard {% if config.fullscreen_required %}checked{% endif %}>
+                <span class="fw-semibold">Require fullscreen mode</span>
+                <div class="text-muted small mt-1">Students are flagged if they exit fullscreen during an exam.</div>
+            </label>
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="tab_switch_detection" data-safeguard {% if config.tab_switch_detection %}checked{% endif %}>
+                <span class="fw-semibold">Track tab switching</span>
+                <div class="text-muted small mt-1">Browser focus loss contributes to the warning counter.</div>
+            </label>
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="copy_paste_blocking" data-safeguard {% if config.copy_paste_blocking %}checked{% endif %}>
+                <span class="fw-semibold">Block copy and paste</span>
+                <div class="text-muted small mt-1">Prevent clipboard shortcuts in the student exam window.</div>
+            </label>
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="auto_submit" {% if config.auto_submit %}checked{% endif %}>
+                <span class="fw-semibold">Auto-submit when time expires</span>
+                <div class="text-muted small mt-1">Students are automatically submitted after the configured duration ends.</div>
+            </label>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("admin-settings-form");
+    if (!form) {
+        return;
+    }
+
+    const numericRules = {
+        max_warnings: { min: 1, max: 20, label: "Maximum warnings" },
+        grace_period: { min: 0, max: 60, label: "Grace period" },
+        cooldown: { min: 1, max: 60, label: "Detection cooldown" },
+    };
+    const safeguardInputs = Array.from(form.querySelectorAll("[data-safeguard]"));
+
+    const validateNumericInput = (input) => {
+        const rule = numericRules[input.name];
+        if (!rule) {
+            return true;
+        }
+
+        const value = Number.parseInt(input.value, 10);
+        if (!Number.isInteger(value)) {
+            input.setCustomValidity(rule.label + " must be a whole number.");
+            return false;
+        }
+        if (value < rule.min || value > rule.max) {
+            input.setCustomValidity(rule.label + " must be between " + rule.min + " and " + rule.max + ".");
+            return false;
+        }
+
+        input.value = String(value);
+        input.setCustomValidity("");
+        return true;
+    };
+
+    const validateSafeguards = () => {
+        const hasSafeguard = safeguardInputs.some((input) => input.checked);
+        const message = hasSafeguard ? "" : "Enable at least one monitoring or exam restriction safeguard.";
+        safeguardInputs.forEach((input) => input.setCustomValidity(message));
+        return hasSafeguard;
+    };
+
+    Object.keys(numericRules).forEach((fieldName) => {
+        const input = form.querySelector(`[name="${fieldName}"]`);
+        if (!input) {
+            return;
+        }
+        input.addEventListener("input", () => validateNumericInput(input));
+    });
+
+    safeguardInputs.forEach((input) => {
+        input.addEventListener("change", validateSafeguards);
+    });
+
+    form.addEventListener("submit", function (event) {
+        const numericValid = Object.keys(numericRules).every((fieldName) => {
+            const input = form.querySelector(`[name="${fieldName}"]`);
+            return input ? validateNumericInput(input) : true;
+        });
+        const safeguardValid = validateSafeguards();
+
+        if (!numericValid || !safeguardValid) {
+            event.preventDefault();
+            const firstInvalid = form.querySelector(":invalid");
+            if (firstInvalid) {
+                firstInvalid.reportValidity();
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

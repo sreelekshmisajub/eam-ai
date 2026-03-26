@@ -1,0 +1,11 @@
+{
+  "max_warnings": 10,
+  "grace_period": 5,
+  "cooldown": 3,
+  "microphone_monitoring": true,
+  "webcam_monitoring": true,
+  "fullscreen_required": true,
+  "tab_switch_detection": true,
+  "copy_paste_blocking": true,
+  "auto_submit": true
+}

@@ -1,0 +1,225 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-4 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Total Departments</div>
+            <div class="summary-value">{{ nav_stats.departments }}</div>
+            <div class="summary-foot">Academic units configured in ExamGuard</div>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Mapped to Teachers</div>
+            <div class="summary-value">{{ departments_with_teachers }}</div>
+            <div class="summary-foot">Departments already assigned to staff</div>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Mapped to Students</div>
+            <div class="summary-value">{{ departments_with_students }}</div>
+            <div class="summary-foot">Departments represented in student profiles</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <form method="post" class="surface-card h-100" id="department-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create" id="department-action">
+            <input type="hidden" name="department_id" value="" id="department-id">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title" id="department-form-title">Add Department</h2>
+                    <p class="section-note" id="department-form-note">Create a department so teachers, students, and analytics can use it immediately.</p>
+                </div>
+            </div>
+            <div class="p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Department Name</label>
+                    <input
+                        type="text"
+                        name="department_name"
+                        class="form-control form-control-lg"
+                        placeholder="Example: Computer Science and Engineering"
+                        required
+                        minlength="2"
+                        maxlength="100"
+                        pattern="[A-Za-z0-9][A-Za-z0-9&amp;()./\- ]*[A-Za-z0-9)]"
+                        title="Use 2 to 100 characters with letters, numbers, spaces, and only these symbols: & ( ) . / -"
+                        autocomplete="off"
+                        id="department-name-input"
+                    >
+                    <div class="form-text">Allowed: letters, numbers, spaces, and only these symbols: &amp; ( ) . / -</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary rounded-pill px-4" id="department-submit-button">
+                        <i class="fas fa-building-columns me-2"></i><span id="department-submit-label">Add Department</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 d-none" id="department-cancel-button">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="surface-card">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Department Directory</h2>
+                    <p class="section-note">Review which departments are already in use across teachers and students.</p>
+                </div>
+            </div>
+            <div class="table-shell">
+                <div class="table-responsive">
+                    <table class="table table-admin">
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th>Teachers</th>
+                                <th>Students</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for department in departments %}
+                            <tr>
+                                <td class="fw-semibold">{{ department.name }}</td>
+                                <td>{{ department.teacher_count }}</td>
+                                <td>{{ department.student_count }}</td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end flex-wrap gap-2">
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-primary rounded-pill edit-department-button"
+                                            data-department-id="{{ department.id }}"
+                                            data-department-name="{{ department.name }}"
+                                        >
+                                            <i class="fas fa-pen-to-square me-1"></i>Edit
+                                        </button>
+                                        <form method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="department_id" value="{{ department.id }}">
+                                            <button
+                                                type="submit"
+                                                class="btn btn-sm btn-outline-danger rounded-pill"
+                                                onclick="return confirm('Delete {{ department.name|escapejs }}? This only works when no teachers or students are assigned.')"
+                                            >
+                                                <i class="fas fa-trash me-1"></i>Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No departments have been added yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("department-form");
+    const input = form ? form.querySelector('input[name="department_name"]') : null;
+    const actionInput = document.getElementById("department-action");
+    const departmentIdInput = document.getElementById("department-id");
+    const title = document.getElementById("department-form-title");
+    const note = document.getElementById("department-form-note");
+    const submitLabel = document.getElementById("department-submit-label");
+    const cancelButton = document.getElementById("department-cancel-button");
+    const editButtons = document.querySelectorAll(".edit-department-button");
+    const allowedPattern = /^[A-Za-z0-9][A-Za-z0-9&()./\- ]*[A-Za-z0-9)]$/;
+
+    if (!form || !input || !actionInput || !departmentIdInput || !title || !note || !submitLabel || !cancelButton) {
+        return;
+    }
+
+    const setCreateMode = () => {
+        actionInput.value = "create";
+        departmentIdInput.value = "";
+        title.textContent = "Add Department";
+        note.textContent = "Create a department so teachers, students, and analytics can use it immediately.";
+        submitLabel.textContent = "Add Department";
+        input.value = "";
+        input.setCustomValidity("");
+        cancelButton.classList.add("d-none");
+    };
+
+    const setEditMode = (departmentId, departmentName) => {
+        actionInput.value = "update";
+        departmentIdInput.value = departmentId;
+        title.textContent = "Edit Department";
+        note.textContent = "Update the department name while keeping existing teacher and student mappings.";
+        submitLabel.textContent = "Save Changes";
+        input.value = departmentName;
+        input.focus();
+        input.select();
+        cancelButton.classList.remove("d-none");
+    };
+
+    const validateDepartmentName = () => {
+        const normalizedValue = input.value.trim().replace(/\s+/g, " ");
+        input.value = normalizedValue;
+
+        if (!normalizedValue) {
+            input.setCustomValidity("Enter a department name before saving.");
+            return false;
+        }
+
+        if (normalizedValue.length < 2) {
+            input.setCustomValidity("Department name must be at least 2 characters long.");
+            return false;
+        }
+
+        if (normalizedValue.length > 100) {
+            input.setCustomValidity("Department name cannot be longer than 100 characters.");
+            return false;
+        }
+
+        if (!/[A-Za-z]/.test(normalizedValue)) {
+            input.setCustomValidity("Department name must contain at least one letter.");
+            return false;
+        }
+
+        if (!allowedPattern.test(normalizedValue)) {
+            input.setCustomValidity("Use only letters, numbers, spaces, and & ( ) . / - in department names.");
+            return false;
+        }
+
+        input.setCustomValidity("");
+        return true;
+    };
+
+    input.addEventListener("input", validateDepartmentName);
+    cancelButton.addEventListener("click", setCreateMode);
+
+    editButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            setEditMode(button.dataset.departmentId, button.dataset.departmentName);
+        });
+    });
+
+    form.addEventListener("submit", function (event) {
+        if (!validateDepartmentName()) {
+            event.preventDefault();
+            input.reportValidity();
+        }
+    });
+
+    setCreateMode();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Identity Verification</h2>
+                    <p class="section-note">Capture your live face image and compare it with your registered face reference.</p>
+                </div>
+                <span class="status-pill {% if exam_row.can_start %}success{% else %}warning{% endif %}">{{ exam_row.status_label }}</span>
+            </div>
+            <div class="p-4 pt-3">
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="thumb-card">
+                            <video id="webcam" autoplay playsinline muted style="width:100%;height:380px;object-fit:cover;background:#0f172a;"></video>
+                        </div>
+                        <canvas id="captureCanvas" class="d-none"></canvas>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="list-stack">
+                            <div class="list-row">
+                                <div class="fw-bold mb-2">Exam Details</div>
+                                <div class="text-muted small">{{ exam.exam_name }}</div>
+                                <div class="text-muted small">{{ exam_row.department_name }} · {{ exam.duration }} minutes</div>
+                            </div>
+                            <div class="list-row">
+                                <div class="fw-bold mb-2">Verification Guidance</div>
+                                <div class="text-muted small">Face the camera directly, keep the room well lit, and make sure only you are in frame. Keep your face centered and close enough to fill the capture area.</div>
+                            </div>
+                            <div class="list-row">
+                                <div class="fw-bold mb-2">AI Checks</div>
+                                <div class="text-muted small">{{ exam_row.rules_summary|join:", " }}</div>
+                            </div>
+                        </div>
+                        <div id="verify-result" class="alert alert-secondary mt-3 mb-0">Camera is starting. Capture your face when ready.</div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2 flex-wrap">
+                    <button type="button" class="btn btn-outline-primary rounded-pill px-4" id="capture-btn">Capture Face</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="start-btn" disabled>Start Exam</button>
+                    <a href="{% url 'student_exam_instructions' exam.id %}" class="btn btn-outline-secondary rounded-pill px-4">Back</a>
+                </div>
+                {% if not exam_row.can_start %}
+                    <div class="small text-muted mt-3">This exam can be started only during its active schedule window.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="surface-card thumb-card">
+            {% if student.photo %}
+                <img src="{{ student.photo.url }}" alt="{{ student.name }}" style="height:260px;">
+            {% endif %}
+            <div class="thumb-copy">
+                <h3 class="fw-bold mb-1">Registered Face Reference</h3>
+                <div class="text-muted mb-3">This image was stored during registration and is used for exam-time verification.</div>
+                <div class="info-pair">
+                    <span class="text-muted">Student</span>
+                    <strong>{{ student.name }}</strong>
+                </div>
+                <div class="info-pair">
+                    <span class="text-muted">College ID</span>
+                    <strong>{{ student.student_id|default:student.email }}</strong>
+                </div>
+                <div class="info-pair">
+                    <span class="text-muted">ID Proof</span>
+                    <strong>{{ student.get_id_proof_status_display }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const startAllowed = {{ exam_row.can_start|yesno:"true,false" }};
+    let webcamStream = null;
+    let verified = false;
+
+    function setResult(message, level) {
+        const box = document.getElementById('verify-result');
+        box.className = `alert alert-${level} mt-3 mb-0`;
+        box.textContent = message;
+    }
+
+    async function startCamera() {
+        try {
+            webcamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            document.getElementById('webcam').srcObject = webcamStream;
+            setResult('Camera ready. Capture your live face image for identity matching.', 'secondary');
+        } catch (error) {
+            setResult('Unable to access the camera. Please allow permission and retry.', 'danger');
+        }
+    }
+
+    async function captureFace() {
+        if (!webcamStream) {
+            setResult('Camera is not available yet.', 'danger');
+            return;
+        }
+
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('captureCanvas');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/jpeg', 0.9);
+
+        setResult('Checking your face against the registered reference...', 'info');
+        try {
+            const response = await fetch("{% url 'verify_photo' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({ captured_photo: imageData }),
+            });
+            const data = await response.json();
+            if (data.success && data.verified) {
+                verified = true;
+                document.getElementById('start-btn').disabled = !startAllowed;
+                setResult(data.message || 'Identity verified successfully.', 'success');
+            } else {
+                verified = false;
+                document.getElementById('start-btn').disabled = true;
+                setResult(data.error || data.message || 'Identity verification failed.', 'danger');
+            }
+        } catch (error) {
+            verified = false;
+            document.getElementById('start-btn').disabled = true;
+            setResult('Verification request failed. Please try again.', 'danger');
+        }
+    }
+
+    async function startExam() {
+        if (!verified) {
+            setResult('Complete identity verification before starting the exam.', 'warning');
+            return;
+        }
+        setResult('Creating your secure exam session...', 'info');
+        try {
+            const response = await fetch("{% url 'start_exam' exam.id %}");
+            const data = await response.json();
+            if (data.success) {
+                window.location.href = data.redirect_url;
+                return;
+            }
+            setResult(data.error || 'Unable to start the exam.', 'danger');
+        } catch (error) {
+            setResult('Could not start the exam right now. Please retry.', 'danger');
+        }
+    }
+
+    document.getElementById('capture-btn').addEventListener('click', captureFace);
+    document.getElementById('start-btn').addEventListener('click', startExam);
+    document.addEventListener('DOMContentLoaded', startCamera);
+    window.addEventListener('beforeunload', () => {
+        if (webcamStream) {
+            webcamStream.getTracks().forEach((track) => track.stop());
+        }
+    });
+</script>
+{% endblock %}

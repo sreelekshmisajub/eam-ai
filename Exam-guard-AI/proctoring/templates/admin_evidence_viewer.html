@@ -1,0 +1,95 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Image Evidence</div>
+            <div class="summary-value">{{ image_count }}</div>
+            <div class="summary-foot">Real screenshots and webcam captures linked to flagged incidents</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Audio Evidence</div>
+            <div class="summary-value">{{ audio_count }}</div>
+            <div class="summary-foot">Uploaded audio clips tied to suspicious sessions</div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card mb-4">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Captured Screenshots</h2>
+            <p class="section-note">Only real image files linked to flagged student exam incidents are shown here.</p>
+        </div>
+    </div>
+    <div class="p-4">
+        <div class="row g-4">
+            {% for image in image_records %}
+            <div class="col-md-6 col-xl-4">
+                <div class="media-card">
+                    <img src="{{ image.image.url }}" alt="Evidence image" class="media-preview">
+                    <div class="media-card-body">
+                        <div class="fw-bold">{{ image.event.event_type|default:"Unknown"|title }}</div>
+                        <div class="text-muted small">{{ image.event.student.name }} - {{ image.event.exam.exam_name }}</div>
+                        <div class="text-muted small mt-1">{{ image.event.exam.teacher.name|default:"Not assigned" }}</div>
+                        <div class="text-muted small mt-2">{{ image.timestamp }}</div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="empty-state">No image evidence is stored yet.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Audio Evidence</h2>
+            <p class="section-note">Only real uploaded audio clips associated with suspicious sessions appear below.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table table-admin">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Student</th>
+                        <th>Exam</th>
+                        <th>Teacher</th>
+                        <th>Violation</th>
+                        <th>Playback</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for audio in audio_records %}
+                    <tr>
+                        <td>{{ audio.timestamp }}</td>
+                        <td>{{ audio.event.student.name }}</td>
+                        <td>{{ audio.event.exam.exam_name }}</td>
+                        <td>{{ audio.event.exam.teacher.name|default:"Not assigned" }}</td>
+                        <td>{{ audio.event.event_type|default:"Unknown"|title }}</td>
+                        <td>
+                            <audio controls preload="none" style="width: 220px;">
+                                <source src="{{ audio.audio.url }}">
+                            </audio>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="empty-state">No audio evidence is stored yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

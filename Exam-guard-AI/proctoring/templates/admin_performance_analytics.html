@@ -1,0 +1,178 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Institution Average</div>
+            <div class="summary-value">{{ overall_average }}%</div>
+            <div class="summary-foot">Average score across completed exam attempts</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Pass Rate</div>
+            <div class="summary-value">{{ pass_rate }}%</div>
+            <div class="summary-foot">Completed attempts with 40% score or above</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="surface-card">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Department-wise Average Score</h2>
+                    <p class="section-note">Compare academic outcomes across departments.</p>
+                </div>
+            </div>
+            <div class="chart-frame">
+                <canvas id="departmentPerformanceChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="surface-card">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Top Exam Papers</h2>
+                    <p class="section-note">Best-performing papers based on completed attempts.</p>
+                </div>
+            </div>
+            <div class="chart-frame">
+                <canvas id="examPerformanceChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card mb-4">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Department Performance Table</h2>
+            <p class="section-note">Attempts, completion count, average score, pass rate, and alert totals.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table table-admin">
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Attempts</th>
+                        <th>Completed</th>
+                        <th>Average Score</th>
+                        <th>Pass Rate</th>
+                        <th>Alerts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in department_rows %}
+                    <tr>
+                        <td class="fw-bold">{{ row.name }}</td>
+                        <td>{{ row.total_attempts }}</td>
+                        <td>{{ row.completed_attempts }}</td>
+                        <td>{{ row.avg_score }}%</td>
+                        <td>{{ row.pass_rate }}%</td>
+                        <td>{{ row.alerts }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="empty-state">No department analytics are available yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Exam-wise Performance</h2>
+            <p class="section-note">Detailed paper-level performance summary for the institution.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table table-admin">
+                <thead>
+                    <tr>
+                        <th>Exam</th>
+                        <th>Teacher</th>
+                        <th>Department</th>
+                        <th>Attempts</th>
+                        <th>Completed</th>
+                        <th>Average Score</th>
+                        <th>Pass Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in exam_rows %}
+                    <tr>
+                        <td class="fw-bold">{{ row.paper.exam_name }}</td>
+                        <td>{{ row.teacher_name }}</td>
+                        <td>{{ row.department_name }}</td>
+                        <td>{{ row.attempt_count }}</td>
+                        <td>{{ row.completed_count }}</td>
+                        <td>{{ row.avg_score }}%</td>
+                        <td>{{ row.pass_rate }}%</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="empty-state">No exam performance data is available yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const deptLabels = JSON.parse('{{ dept_labels_json|escapejs }}');
+    const deptAverage = JSON.parse('{{ dept_avg_json|escapejs }}');
+    const examLabels = JSON.parse('{{ exam_labels_json|escapejs }}');
+    const examAverage = JSON.parse('{{ exam_avg_json|escapejs }}');
+
+    new Chart(document.getElementById('departmentPerformanceChart'), {
+        type: 'bar',
+        data: {
+            labels: deptLabels,
+            datasets: [{
+                label: 'Average Score',
+                data: deptAverage,
+                backgroundColor: '#0f5cc0',
+                borderRadius: 10,
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, max: 100 } }
+        }
+    });
+
+    new Chart(document.getElementById('examPerformanceChart'), {
+        type: 'line',
+        data: {
+            labels: examLabels,
+            datasets: [{
+                label: 'Average Score',
+                data: examAverage,
+                borderColor: '#0f9d6c',
+                backgroundColor: 'rgba(15, 157, 108, 0.12)',
+                fill: true,
+                tension: 0.3,
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, max: 100 } }
+        }
+    });
+</script>
+{% endblock %}

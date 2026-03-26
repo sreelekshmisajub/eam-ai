@@ -1,0 +1,126 @@
+{% extends "teacher_base.html" %}
+
+{% block extra_scripts %}
+<script>
+    function endAttempt(attemptId) {
+        if (!confirm('Terminate this student attempt?')) {
+            return;
+        }
+
+        fetch(`/teacher/terminate-attempt/${attemptId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.getElementById('monitor-csrf-token').value
+            }
+        })
+        .then((response) => response.json())
+        .then((payload) => {
+            if (!payload.success) {
+                alert(payload.error || 'Unable to terminate attempt.');
+                return;
+            }
+            window.location.reload();
+        })
+        .catch(() => alert('Unable to terminate attempt.'));
+    }
+
+    setTimeout(function () {
+        window.location.reload();
+    }, 30000);
+</script>
+{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<input type="hidden" id="monitor-csrf-token" value="{{ csrf_token }}">
+
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff3df; color:#c97d0b;">
+            <i class="fas fa-video"></i>
+        </div>
+        <p class="metric-number">{{ attempt_cards|length }}</p>
+        <p class="metric-label">Live student feeds</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fde7e7; color:#d45454;">
+            <i class="fas fa-triangle-exclamation"></i>
+        </div>
+        <p class="metric-number">{{ nav_stats.alerts }}</p>
+        <p class="metric-label">Total alerts across your exams</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#edf7ff; color:#2563eb;">
+            <i class="fas fa-sliders"></i>
+        </div>
+        <p class="metric-number">{{ nav_stats.ongoing }}</p>
+        <p class="metric-label">Ongoing attempts</p>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Real-Time Monitoring View</h3>
+            <p class="section-note">Each card shows the latest evidence frame and the most recent AI alert for that student.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-soft btn-sm" href="{% url 'teacher_exam_control' %}">Open exam control</a>
+            <a class="btn btn-soft btn-sm" href="{% url 'teacher_evidence' %}">Evidence viewer</a>
+        </div>
+    </div>
+    <div class="card-body-tight">
+        {% if attempt_cards %}
+            <div class="thumb-grid">
+                {% for card in attempt_cards %}
+                    <div class="thumb-card">
+                        {% if card.latest_image %}
+                            <img src="{{ card.latest_image.image.url }}" alt="Latest evidence for {{ card.attempt.student.name }}">
+                        {% else %}
+                            <div class="d-flex align-items-center justify-content-center" style="height:150px; background:#eef3f9; color:#6b7280;">
+                                <i class="fas fa-camera fa-2x"></i>
+                            </div>
+                        {% endif %}
+                        <div class="thumb-copy">
+                            <div class="d-flex justify-content-between gap-2">
+                                <div>
+                                    <div class="fw-bold">{{ card.attempt.student.name }}</div>
+                                    <div class="small muted-copy">{{ card.attempt.exam_name }}</div>
+                                </div>
+                                <span class="status-pill {% if card.attempt.warning_count >= card.attempt.max_warnings %}danger{% elif card.attempt.warning_count > 0 %}warning{% else %}success{% endif %}">
+                                    {{ card.attempt.warning_count }} / {{ card.attempt.max_warnings }}
+                                </span>
+                            </div>
+                            <div class="small muted-copy mt-3">
+                                Department:
+                                {% if card.attempt.department %}
+                                    {{ card.attempt.department.name }}
+                                {% elif card.attempt.student.department %}
+                                    {{ card.attempt.student.department.name }}
+                                {% else %}
+                                    General
+                                {% endif %}
+                            </div>
+                            {% if card.latest_event %}
+                                <div class="small mt-2">
+                                    <span class="fw-semibold">{{ card.latest_event.event_type|title }}</span>
+                                    <span class="muted-copy">at {{ card.latest_event.timestamp }}</span>
+                                </div>
+                            {% else %}
+                                <div class="small muted-copy mt-2">No alerts logged for this attempt yet.</div>
+                            {% endif %}
+                            <div class="page-actions mt-3">
+                                <a class="btn btn-sm btn-soft" href="{% url 'teacher_evidence' %}">Evidence</a>
+                                <a class="btn btn-sm btn-soft" href="{% url 'teacher_exam_control' %}">Control</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="endAttempt({{ card.attempt.id }})">End</button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">No active student attempts are being monitored right now.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

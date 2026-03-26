@@ -1,0 +1,146 @@
+{% extends "admin_base.html" %}
+
+{% block page_actions %}
+<a href="{% url 'admin_teachers' %}" class="btn btn-outline-secondary rounded-pill px-4">
+    <i class="fas fa-arrow-left me-2"></i>Back to Teachers
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="surface-card">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Create Teacher Account</h2>
+            <p class="section-note">Add a teacher to the institution and assign their exam responsibilities.</p>
+        </div>
+    </div>
+
+    <div class="p-4">
+        <form id="teacherRegistrationForm" method="post">
+            {% csrf_token %}
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label for="name" class="form-label fw-semibold">Full Name</label>
+                    <input type="text" class="form-control form-control-lg" id="name" name="name" required minlength="3" maxlength="255" pattern="[A-Za-z][A-Za-z .'-]{2,254}" title="Use letters, spaces, apostrophes, periods, or hyphens only.">
+                </div>
+                <div class="col-md-6">
+                    <label for="email" class="form-label fw-semibold">Email Address</label>
+                    <input type="email" class="form-control form-control-lg" id="email" name="email" required maxlength="254" autocomplete="off">
+                </div>
+                <div class="col-md-6">
+                    <label for="employee_id" class="form-label fw-semibold">Employee ID</label>
+                    <input type="text" class="form-control form-control-lg" id="employee_id" name="employee_id" required minlength="3" maxlength="50" pattern="[A-Za-z0-9/_-]{3,50}" title="Use only letters, numbers, /, _, and -.">
+                </div>
+                <div class="col-md-6">
+                    <label for="password" class="form-label fw-semibold">Password</label>
+                    <div class="password-toggle-group">
+                        <input type="password" class="form-control form-control-lg" id="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password">
+                        <button type="button" class="password-toggle" aria-label="Show password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label for="department" class="form-label fw-semibold">Department</label>
+                    <select class="form-select form-select-lg" id="department" name="department" required>
+                        <option value="">Select Department</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}">{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="subjects" class="form-label fw-semibold">Subjects</label>
+                    <input type="text" class="form-control form-control-lg" id="subjects" name="subjects" placeholder="e.g., Mathematics, Physics" required minlength="3" maxlength="500" pattern="[A-Za-z0-9,&amp;()./\- ]{3,500}" title="Use letters, numbers, commas, spaces, and only these symbols: &amp; ( ) . / -">
+                </div>
+            </div>
+
+            <div class="toolbar-actions mt-4">
+                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                    <i class="fas fa-user-plus me-2"></i>Create Teacher
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("teacherRegistrationForm");
+    if (!form) {
+        return;
+    }
+
+    const nameInput = form.querySelector("#name");
+    const emailInput = form.querySelector("#email");
+    const employeeIdInput = form.querySelector("#employee_id");
+    const subjectsInput = form.querySelector("#subjects");
+    const departmentInput = form.querySelector("#department");
+    const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+
+    const normalizeInputs = () => {
+        nameInput.value = nameInput.value.trim().replace(/\s+/g, " ");
+        emailInput.value = emailInput.value.trim().toLowerCase();
+        employeeIdInput.value = employeeIdInput.value.trim().toUpperCase();
+        subjectsInput.value = subjectsInput.value.trim().replace(/\s+/g, " ");
+    };
+
+    const validateSubjects = () => {
+        if (!subjectsInput.value.trim()) {
+            subjectsInput.setCustomValidity("Enter at least one subject.");
+            return false;
+        }
+        subjectsInput.setCustomValidity("");
+        return true;
+    };
+
+    subjectsInput.addEventListener("input", validateSubjects);
+
+    form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        normalizeInputs();
+        validateSubjects();
+
+        if (!departmentInput.value) {
+            departmentInput.setCustomValidity("Select a department.");
+        } else {
+            departmentInput.setCustomValidity("");
+        }
+
+        if (!form.reportValidity()) {
+            return;
+        }
+
+        const formData = new FormData(form);
+        try {
+            const response = await fetch('{% url "teacher_registration_page" %}', {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrfInput ? csrfInput.value : "",
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                body: formData
+            });
+            let data = {};
+            try {
+                data = await response.json();
+            } catch (parseError) {
+                throw new Error("non-json-response");
+            }
+
+            if (response.ok && data.success) {
+                alert("Teacher registered successfully.");
+                window.location.href = '{% url "admin_teachers" %}';
+                return;
+            }
+
+            alert(data.error || "Unable to create teacher account.");
+        } catch (error) {
+            alert("Unable to create teacher account right now. Please try again.");
+        }
+    });
+});
+</script>
+{% endblock %}

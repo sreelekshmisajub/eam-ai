@@ -1,0 +1,40 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Notifications</h2>
+        </div>
+    </div>
+    <div class="p-4 pt-3">
+        {% if notifications %}
+            <div class="list-stack">
+                {% for item in notifications %}
+                    <div class="list-row">
+                        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                            <div>
+                                <div class="fw-bold">{{ item.title }}</div>
+                                <div class="text-muted mt-1">{{ item.message }}</div>
+                                <div class="small text-muted mt-2">{{ item.timestamp|date:"d M Y, h:i A" }}</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="status-pill {% if item.level == 'success' %}success{% elif item.level == 'warning' %}warning{% elif item.level == 'danger' %}danger{% elif item.level == 'primary' %}primary{% else %}neutral{% endif %}">{{ item.kind|title }}</span>
+                                {% if item.action_url %}
+                                    <a href="{{ item.action_url }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">{{ item.action_label|default:"Open" }}</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-bell-slash fs-2 mb-3"></i>
+                <div class="fw-semibold mb-1">No notifications available</div>
+                <div>Exam reminders, result updates, and warning alerts will appear here.</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="surface-card thumb-card">
+            {% if student.photo %}
+                <img src="{{ student.photo.url }}" alt="{{ student.name }}">
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-user fs-1 mb-3"></i>
+                    <div>No face image stored.</div>
+                </div>
+            {% endif %}
+            <div class="thumb-copy">
+                <h3 class="fw-bold mb-1">{{ student.name }}</h3>
+                <div class="text-muted mb-3">{{ student.student_id|default:student.email }}</div>
+                <span class="status-pill {{ verification_status.level }}">
+                    ID proof {{ verification_status.label|lower }}
+                </span>
+                <div class="info-pair mt-3">
+                    <span class="text-muted">Department</span>
+                    <strong>{{ student.department.name|default:"Not assigned" }}</strong>
+                </div>
+                <div class="info-pair">
+                    <span class="text-muted">Course</span>
+                    <strong>{{ student.course|default:"Not set" }}</strong>
+                </div>
+                <div class="info-pair">
+                    <span class="text-muted">Year / Semester</span>
+                    <strong>{{ student.academic_stage|default:"Not set" }}</strong>
+                </div>
+                <div class="info-pair">
+                    <span class="text-muted">Email</span>
+                    <strong>{{ student.email }}</strong>
+                </div>
+                <div class="info-pair">
+                    <span class="text-muted">College ID</span>
+                    <strong>{{ student.student_id|default:"Not set" }}</strong>
+                </div>
+                {% if student.id_proof %}
+                    <div class="mt-3">
+                        <a href="{{ student.id_proof.url }}" class="btn btn-outline-primary rounded-pill px-3" target="_blank">Open uploaded ID proof</a>
+                    </div>
+                {% endif %}
+                {% if student.id_proof_reviewed_at %}
+                    <div class="small text-muted mt-3">
+                        Reviewed on {{ student.id_proof_reviewed_at|date:"d M Y, h:i A" }}
+                        {% if student.id_proof_reviewed_by %}by {{ student.id_proof_reviewed_by.name }}{% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="surface-card mb-4">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Profile Details</h2>
+                </div>
+            </div>
+            <div class="p-4">
+                <div class="alert alert-{% if verification_status.level == 'success' %}success{% elif verification_status.level == 'warning' %}warning{% elif verification_status.level == 'danger' %}danger{% else %}secondary{% endif %} border-0">
+                    <strong>ID proof status:</strong> {{ verification_status.message }}
+                    {% if student.id_proof_review_notes %}
+                        <div class="mt-2"><strong>Admin note:</strong> {{ student.id_proof_review_notes }}</div>
+                    {% endif %}
+                </div>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="profile">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Student Name</label>
+                            <input type="text" class="form-control" name="name" value="{{ student.name }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" value="{{ student.email }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">College ID</label>
+                            <input type="text" class="form-control" value="{{ student.student_id|default:'' }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Department</label>
+                            <input type="text" class="form-control" value="{{ student.department.name|default:'Not assigned' }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Course</label>
+                            <input type="text" class="form-control" name="course" value="{{ student.course|default:'' }}" placeholder="B.Tech Computer Science">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Year / Semester</label>
+                            <input type="text" class="form-control" name="academic_stage" value="{{ student.academic_stage|default:'' }}" placeholder="Year 3 or Semester 6">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Location</label>
+                            <input type="text" class="form-control" name="location" value="{{ student.location|default:'' }}" placeholder="Campus or city">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Address</label>
+                            <textarea class="form-control" name="address" rows="3" placeholder="Address">{{ student.address|default:'' }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Upload ID Proof</label>
+                            <input type="file" class="form-control" name="id_proof" accept=".pdf,image/*">
+                            <div class="small text-muted mt-2">Accepted formats: PDF or image files. The document must clearly show your name, ID number, and photo. A face photo alone is not accepted.</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary rounded-pill px-4">Save Profile</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Change Password</h2>
+                </div>
+            </div>
+            <div class="p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="password">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Current Password</label>
+                            <div class="password-toggle-group">
+                                <input type="password" class="form-control" name="current_password" required>
+                                <button type="button" class="password-toggle" aria-label="Show password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">New Password</label>
+                            <div class="password-toggle-group">
+                                <input type="password" class="form-control" name="new_password" required>
+                                <button type="button" class="password-toggle" aria-label="Show password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Confirm Password</label>
+                            <div class="password-toggle-group">
+                                <input type="password" class="form-control" name="confirm_password" required>
+                                <button type="button" class="password-toggle" aria-label="Show password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-3">Use at least 8 characters with uppercase, lowercase, and a number.</div>
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-outline-primary rounded-pill px-4">Update Password</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

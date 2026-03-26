@@ -1,0 +1,179 @@
+{% extends "teacher_base.html" %}
+
+{% block content %}
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#e6f0ff; color:#0f5cc0;">
+            <i class="fas fa-file-lines"></i>
+        </div>
+        <p class="metric-number">{{ papers|length }}</p>
+        <p class="metric-label">Managed papers</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff3df; color:#c97d0b;">
+            <i class="fas fa-wave-square"></i>
+        </div>
+        <p class="metric-number">{{ ongoing_attempts|length }}</p>
+        <p class="metric-label">Live attempts</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fde7e7; color:#d45454;">
+            <i class="fas fa-pause-circle"></i>
+        </div>
+        <p class="metric-number">{{ paused_count }}</p>
+        <p class="metric-label">Teacher-paused attempts</p>
+    </div>
+</div>
+
+<div class="surface-card mb-4">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Paper Control Panel</h3>
+            <p class="section-note">Publish ready papers, unpublish drafts, and move directly into scheduling.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-soft btn-sm" href="{% url 'create_exam' %}">Create new paper</a>
+            <a class="btn btn-soft btn-sm" href="{% url 'schedule_exam' %}">Open scheduler</a>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Paper</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Schedule</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for paper in papers %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ paper.exam_name }}</div>
+                                <div class="small muted-copy">{{ paper.total_questions }} questions | {{ paper.duration }} min</div>
+                            </td>
+                            <td>{{ paper.department.name|default:teacher.department.name|default:"General" }}</td>
+                            <td>
+                                <span class="status-pill {% if paper.status == 'published' %}success{% elif paper.status == 'draft' %}neutral{% else %}warning{% endif %}">
+                                    {{ paper.get_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ paper.date|default:"Not set" }} {% if paper.time %}at {{ paper.time }}{% endif %}</td>
+                            <td class="text-end">
+                                <div class="page-actions justify-content-end">
+                                    {% if paper.status == 'published' %}
+                                        <form method="post">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="pause_paper">
+                                            <input type="hidden" name="paper_id" value="{{ paper.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Move to draft</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="post">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="publish_paper">
+                                            <input type="hidden" name="paper_id" value="{{ paper.id }}">
+                                            <button type="submit" class="btn btn-sm btn-primary">Publish</button>
+                                        </form>
+                                    {% endif %}
+                                    <a class="btn btn-sm btn-soft" href="{% url 'schedule_exam' %}">Schedule</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No exam papers available yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Live Attempt Control</h3>
+            <p class="section-note">Pause, resume, or end individual student attempts while the exam is running.</p>
+        </div>
+        <a class="btn btn-soft btn-sm" href="{% url 'teacher_live_monitor' %}">Open live monitoring</a>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Exam</th>
+                        <th>Department</th>
+                        <th>Warnings</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in ongoing_attempts %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ attempt.student.name }}</div>
+                                <div class="small muted-copy">{{ attempt.student.student_id|default:attempt.student.email }}</div>
+                            </td>
+                            <td>{{ attempt.exam_name }}</td>
+                            <td>
+                                {% if attempt.department %}
+                                    {{ attempt.department.name }}
+                                {% elif attempt.student.department %}
+                                    {{ attempt.student.department.name }}
+                                {% else %}
+                                    General
+                                {% endif %}
+                            </td>
+                            <td>{{ attempt.warning_count }} / {{ attempt.max_warnings }}</td>
+                            <td>
+                                {% if attempt.proctoring_settings.teacher_paused %}
+                                    <span class="status-pill warning">Paused</span>
+                                {% else %}
+                                    <span class="status-pill success">Running</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="page-actions justify-content-end">
+                                    {% if attempt.proctoring_settings.teacher_paused %}
+                                        <form method="post">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="resume_attempt">
+                                            <input type="hidden" name="attempt_id" value="{{ attempt.id }}">
+                                            <button type="submit" class="btn btn-sm btn-primary">Resume</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="post">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="pause_attempt">
+                                            <input type="hidden" name="attempt_id" value="{{ attempt.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Pause</button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post" onsubmit="return confirm('End this attempt now?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="end_attempt">
+                                        <input type="hidden" name="attempt_id" value="{{ attempt.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">End</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No live attempts are active at the moment.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

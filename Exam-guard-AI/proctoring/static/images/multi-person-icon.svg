@@ -1,0 +1,47 @@
+<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="multiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Person 1 (Authorized) -->
+  <g transform="translate(35, 40)">
+    <circle cx="0" cy="0" r="12" fill="url(#multiGrad)"/>
+    <path d="M -15 20 Q 0 10 15 20" fill="url(#multiGrad)"/>
+    <circle cx="0" cy="-5" r="3" fill="white"/>
+    <circle cx="-3" cy="-5" r="1" fill="white"/>
+    <circle cx="3" cy="-5" r="1" fill="white"/>
+  </g>
+  
+  <!-- Person 2 (Unauthorized - Red) -->
+  <g transform="translate(75, 35)" opacity="0.7">
+    <circle cx="0" cy="0" r="10" fill="#ff6b6b"/>
+    <path d="M -12 18 Q 0 8 12 18" fill="#ff6b6b"/>
+    <circle cx="0" cy="-4" r="2.5" fill="white"/>
+    <circle cx="-2" cy="-4" r="0.8" fill="white"/>
+    <circle cx="2" cy="-4" r="0.8" fill="white"/>
+  </g>
+  
+  <!-- Warning Badge -->
+  <g transform="translate(85, 25)">
+    <circle r="8" fill="#ff6b6b"/>
+    <text x="0" y="3" text-anchor="middle" fill="white" font-size="10" font-weight="bold">2</text>
+  </g>
+  
+  <!-- Detection Zone -->
+  <rect x="20" y="20" width="80" height="80" rx="10" fill="none" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="5,5" opacity="0.5">
+    <animate attributeName="stroke-dashoffset" values="0;10" dur="2s" repeatCount="indefinite"/>
+  </rect>
+  
+  <!-- Scanning Effect -->
+  <g opacity="0.3">
+    <line x1="20" y1="60" x2="100" y2="60" stroke="#ff6b6b" stroke-width="1">
+      <animate attributeName="opacity" values="0.3;0.8;0.3" dur="1.5s" repeatCount="indefinite"/>
+    </line>
+    <line x1="60" y1="20" x2="60" y2="100" stroke="#ff6b6b" stroke-width="1">
+      <animate attributeName="opacity" values="0.3;0.8;0.3" dur="1.5s" begin="0.75s" repeatCount="indefinite"/>
+    </line>
+  </g>
+</svg>

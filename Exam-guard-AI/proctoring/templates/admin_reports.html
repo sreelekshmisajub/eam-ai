@@ -1,0 +1,117 @@
+{% extends "admin_base.html" %}
+
+{% block page_actions %}
+<div class="toolbar-actions no-print">
+    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="window.print()">
+        <i class="fas fa-file-pdf me-2"></i>Export PDF
+    </button>
+    <a href="{% url 'admin_export_results_report' %}" class="btn btn-primary rounded-pill px-4">
+        <i class="fas fa-file-excel me-2"></i>Results Excel/CSV
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="print-only mb-4">
+    <h2>ExamGuard Institutional Reports</h2>
+    <p>Generated from the Admin (Exam Cell) reporting module.</p>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="summary-card">
+            <div class="summary-label">Completed Attempts</div>
+            <div class="summary-value">{{ total_completed }}</div>
+            <div class="summary-foot">All finished exam sessions in the institution</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-card">
+            <div class="summary-label">Average Score</div>
+            <div class="summary-value">{{ average_score }}%</div>
+            <div class="summary-foot">Institution-wide performance average</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-card">
+            <div class="summary-label">Malpractice Incidents</div>
+            <div class="summary-value">{{ malpractice_total }}</div>
+            <div class="summary-foot">Total AI-detected incidents in all report sets</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 no-print">
+    <div class="col-md-4">
+        <div class="summary-card">
+            <div class="summary-label">Result Reports</div>
+            <div class="summary-foot mb-3">Export student-wise exam scores and warning counts.</div>
+            <a href="{% url 'admin_export_results_report' %}" class="btn btn-outline-primary rounded-pill">Download CSV</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-card">
+            <div class="summary-label">Malpractice Reports</div>
+            <div class="summary-foot mb-3">Export AI-detected incidents with timestamps and descriptions.</div>
+            <a href="{% url 'admin_export_malpractice_report' %}" class="btn btn-outline-primary rounded-pill">Download CSV</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-card">
+            <div class="summary-label">Performance Reports</div>
+            <div class="summary-foot mb-3">Export department-wise performance and alert totals.</div>
+            <a href="{% url 'admin_export_performance_report' %}" class="btn btn-outline-primary rounded-pill">Download CSV</a>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Recent Reportable Exam Results</h2>
+            <p class="section-note">Latest completed attempts available for institutional audit and accreditation records.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table table-admin">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Exam</th>
+                        <th>Teacher</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Warnings</th>
+                        <th>Completed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in completed_attempts %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ attempt.student.name }}</div>
+                            <div class="text-muted small">{{ attempt.student.email }}</div>
+                        </td>
+                        <td>{{ attempt.exam_name }}</td>
+                        <td>{{ attempt.teacher.name|default:"Not assigned" }}</td>
+                        <td>
+                            <span class="status-pill {% if attempt.status == 'completed' %}success{% else %}neutral{% endif %}">
+                                {{ attempt.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ attempt.percentage_score|default:0 }}%</td>
+                        <td>{{ attempt.warning_count }}</td>
+                        <td>{{ attempt.completed_at|default:attempt.created_at }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="empty-state">No completed attempts are available for report generation yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

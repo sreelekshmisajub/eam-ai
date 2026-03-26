@@ -1,0 +1,203 @@
+{
+  "subject": "Placement Assessment",
+  "questions": [
+    {
+      "id": 1,
+      "text": "Section A: Aptitude\nA train travels 60 km at a certain speed. If the speed were 10 km/h more, it would take 30 minutes less. What is the original speed of the train?",
+      "option_a": "30 km/h",
+      "option_b": "40 km/h",
+      "option_c": "50 km/h",
+      "option_d": "60 km/h",
+      "correct_answer": "B"
+    },
+    {
+      "id": 2,
+      "text": "The ratio of the ages of A and B is 4:5. After 6 years, the ratio becomes 5:6. What is B’s present age?",
+      "option_a": "20 years",
+      "option_b": "24 years",
+      "option_c": "30 years",
+      "option_d": "36 years",
+      "correct_answer": "B"
+    },
+    {
+      "id": 3,
+      "text": "If the cost price of 15 items equals the selling price of 12 items, the profit percentage is:",
+      "option_a": "20%",
+      "option_b": "25%",
+      "option_c": "30%",
+      "option_d": "35%",
+      "correct_answer": "B"
+    },
+    {
+      "id": 4,
+      "text": "A can complete a task in 12 days and B in 18 days. Working together, in how many days will they complete the task?",
+      "option_a": "6 days",
+      "option_b": "7.2 days",
+      "option_c": "8 days",
+      "option_d": "9 days",
+      "correct_answer": "B"
+    },
+    {
+      "id": 5,
+      "text": "The average of 10 numbers is 25. If one number is replaced by 35 instead of 15, the new average becomes:",
+      "option_a": "26",
+      "option_b": "27",
+      "option_c": "28",
+      "option_d": "29",
+      "correct_answer": "B"
+    },
+    {
+      "id": 6,
+      "text": "If log₁₀(x) + log₁₀(x − 3) = 1, the value of x is:",
+      "option_a": "4",
+      "option_b": "5",
+      "option_c": "6",
+      "option_d": "10",
+      "correct_answer": "C"
+    },
+    {
+      "id": 7,
+      "text": "Section B: Communication\nChoose the most appropriate sentence:",
+      "option_a": "He did not knew the reason for failure",
+      "option_b": "He did not know the reason for failure",
+      "option_c": "He do not know the reason for failure",
+      "option_d": "He has not knew the reason for failure",
+      "correct_answer": "B"
+    },
+    {
+      "id": 8,
+      "text": "Choose the correct synonym of “Concise”:",
+      "option_a": "Detailed",
+      "option_b": "Brief",
+      "option_c": "Confusing",
+      "option_d": "Lengthy",
+      "correct_answer": "B"
+    },
+    {
+      "id": 9,
+      "text": "Identify the grammatically correct sentence:",
+      "option_a": "Each of the students have submitted their assignments",
+      "option_b": "Each of the students has submitted their assignments",
+      "option_c": "Each of the student have submitted his assignments",
+      "option_d": "Each students has submitted their assignments",
+      "correct_answer": "B"
+    },
+    {
+      "id": 10,
+      "text": "Fill in the blank: “She is good ___ mathematics but weak ___ physics.”",
+      "option_a": "in, in",
+      "option_b": "at, in",
+      "option_c": "in, at",
+      "option_d": "at, at",
+      "correct_answer": "C"
+    },
+    {
+      "id": 11,
+      "text": "Section C: Core Programming & OOPs\nWhich OOP principle allows the same function name to behave differently based on parameters?",
+      "option_a": "Encapsulation",
+      "option_b": "Inheritance",
+      "option_c": "Polymorphism",
+      "option_d": "Abstraction",
+      "correct_answer": "C"
+    },
+    {
+      "id": 12,
+      "text": "Which of the following best defines abstraction?",
+      "option_a": "Hiding data using access modifiers",
+      "option_b": "Showing only essential features to the user",
+      "option_c": "Reusing code from parent class",
+      "option_d": "Binding data and functions together",
+      "correct_answer": "B"
+    },
+    {
+      "id": 13,
+      "text": "What is the output of the following Python code?\n\nx = [1, 2, 3]\ny = x\ny.append(4)\nprint(x)",
+      "option_a": "[1, 2, 3]",
+      "option_b": "[4]",
+      "option_c": "[1, 2, 3, 4]",
+      "option_d": "Error",
+      "correct_answer": "C"
+    },
+    {
+      "id": 14,
+      "text": "Which data structure is best suited for LIFO operations?",
+      "option_a": "Queue",
+      "option_b": "Stack",
+      "option_c": "Linked List",
+      "option_d": "Tree",
+      "correct_answer": "B"
+    },
+    {
+      "id": 15,
+      "text": "Which keyword is used to create a generator in Python?",
+      "option_a": "return",
+      "option_b": "yield",
+      "option_c": "generate",
+      "option_d": "lambda",
+      "correct_answer": "B"
+    },
+    {
+      "id": 16,
+      "text": "Section D: Machine Learning & AI\nWhich type of learning uses labeled data?",
+      "option_a": "Unsupervised Learning",
+      "option_b": "Reinforcement Learning",
+      "option_c": "Supervised Learning",
+      "option_d": "Semi-supervised Learning",
+      "correct_answer": "C"
+    },
+    {
+      "id": 17,
+      "text": "Overfitting occurs when a model:",
+      "option_a": "Performs well on training data but poorly on unseen data",
+      "option_b": "Performs poorly on both training and testing data",
+      "option_c": "Has too little data",
+      "option_d": "Uses regularization",
+      "correct_answer": "A"
+    },
+    {
+      "id": 18,
+      "text": "Which algorithm is commonly used for classification problems?",
+      "option_a": "K-Means",
+      "option_b": "Linear Regression",
+      "option_c": "Logistic Regression",
+      "option_d": "PCA",
+      "correct_answer": "C"
+    },
+    {
+      "id": 19,
+      "text": "Which metric is most appropriate for imbalanced classification problems?",
+      "option_a": "Accuracy",
+      "option_b": "Mean Squared Error",
+      "option_c": "F1-Score",
+      "option_d": "R² Score",
+      "correct_answer": "C"
+    },
+    {
+      "id": 20,
+      "text": "In Reinforcement Learning, the agent learns by interacting with:",
+      "option_a": "Dataset",
+      "option_b": "Neural Network",
+      "option_c": "Environment",
+      "option_d": "Loss Function",
+      "correct_answer": "C"
+    },
+    {
+      "id": 21,
+      "text": "Section E: Deep Learning\nWhich activation function helps reduce the vanishing gradient problem?",
+      "option_a": "Sigmoid",
+      "option_b": "Tanh",
+      "option_c": "ReLU",
+      "option_d": "Softmax",
+      "correct_answer": "C"
+    },
+    {
+      "id": 22,
+      "text": "Which neural network architecture is best suited for sequence data like text?",
+      "option_a": "CNN",
+      "option_b": "RNN",
+      "option_c": "Autoencoder",
+      "option_d": "GAN",
+      "correct_answer": "B"
+    }
+  ]
+}

@@ -1,0 +1,882 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - ExamGuard AI</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #0d6efd;
+            --deep-blue: #0a192f;
+            --sidebar-width: 260px;
+            --bg-soft: #f4f7fe;
+            --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            --success-green: #2ecc71;
+            --alert-red: #e74c3c;
+            --warning-yellow: #f1c40f;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-soft);
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background-color: var(--deep-blue);
+            color: white;
+            padding-top: 20px;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 20px 25px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .nav-item-custom {
+            padding: 12px 25px;
+            display: flex;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-item-custom i {
+            width: 25px;
+            margin-right: 15px;
+            font-size: 1.1rem;
+        }
+
+        .nav-item-custom:hover,
+        .nav-item-custom.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-left-color: var(--primary-blue);
+        }
+
+        /* Main Content Styling */
+        .main-wrapper {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        .header-bar {
+            height: 70px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .content-body {
+            padding: 30px;
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: var(--card-shadow);
+            border: none;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        /* Tables & Lists */
+        .card-custom {
+            background: white;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            border: none;
+            margin-bottom: 30px;
+        }
+
+        .card-header-custom {
+            padding: 20px 25px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: transparent;
+        }
+
+        .card-title-custom {
+            margin: 0;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-title-custom i {
+            margin-right: 10px;
+            color: var(--primary-blue);
+        }
+
+        /* Action Buttons */
+        .btn-action {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-primary-custom {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+        }
+
+        /* Alerts List */
+        .alert-item {
+            padding: 15px 25px;
+            border-bottom: 1px solid #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .alert-item:last-child {
+            border-bottom: none;
+        }
+
+        .severity-pill {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .severity-minor {
+            background: #fffadc;
+            color: #856404;
+        }
+
+        .severity-severe {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Quick Actions Grid */
+        .quick-action-btn {
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #444;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .quick-action-btn:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+            background: #f0f7ff;
+        }
+
+        .quick-action-btn i {
+            font-size: 1.5rem;
+        }
+
+        /* Charts */
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Ongoing Exam Card */
+        .ongoing-card {
+            background: linear-gradient(135deg, #0d6efd 0%, #0043a8 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ongoing-card::after {
+            content: 'LIVE';
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .ongoing-pulse {
+            width: 10px;
+            height: 10px;
+            background: var(--success-green);
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            box-shadow: 0 0 0 rgba(46, 204, 113, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(46, 204, 113, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);
+            }
+        }
+
+        /* Tab Navigation */
+        .section-panel {
+            display: block;
+        }
+
+        .section-panel.hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            📘 ExamGuard
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="javascript:void(0)" class="nav-item-custom active"
+                    onclick="switchSection('dashboard', this)"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="{% url 'create_exam_page' %}" class="nav-item-custom"><i class="fas fa-plus-circle"></i> Create
+                    Question Paper</a></li>
+            <li><a href="{% url 'schedule_exam_page' %}" class="nav-item-custom"><i class="fas fa-calendar-alt"></i>
+                    Schedule Exam</a></li>
+            <li><a href="{% url 'teacher_exams' %}" class="nav-item-custom"><i class="fas fa-file-alt"></i> My Exams</a>
+            </li>
+            <li><a href="{% url 'live_monitoring' %}" class="nav-item-custom"><i class="fas fa-video"></i> Live
+                    Monitoring</a></li>
+            <li><a href="javascript:void(0)" class="nav-item-custom" onclick="switchSection('results', this)"><i
+                        class="fas fa-chart-bar"></i> Results</a></li>
+            <li><a href="javascript:void(0)" class="nav-item-custom" onclick="switchSection('malpractice', this)"><i
+                        class="fas fa-exclamation-triangle"></i> Malpractice</a></li>
+            <li><a href="javascript:void(0)" class="nav-item-custom" onclick="switchSection('profile', this)"><i
+                        class="fas fa-user"></i> Profile</a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <!-- Header -->
+        <header class="header-bar">
+            <h4 class="mb-0 fw-bold" id="dashboard-title">Teacher Dashboard</h4>
+            <div class="d-flex align-items-center">
+                <div class="me-4 position-relative">
+                    <i class="fas fa-bell fs-5 text-muted cursor-pointer"></i>
+                    {% if malpractice_total > 0 %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                        style="font-size: 0.6rem;">
+                        {{ malpractice_total }}
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="dropdown">
+                    <div class="d-flex align-items-center cursor-pointer dropdown-toggle" data-bs-toggle="dropdown">
+                        <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2"
+                            style="width: 35px; height: 35px;">
+                            {{ teacher.name|first }}
+                        </div>
+                        <span class="fw-semibold">{{ teacher.name }}</span>
+                    </div>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-3 rounded-3">
+                        <li><a class="dropdown-item py-2" href="#"><i class="fas fa-user-circle me-2"></i> View
+                                Profile</a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item py-2 text-danger" href="{% url 'logout' %}"><i
+                                    class="fas fa-sign-out-alt me-2"></i> Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <div class="content-body">
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="section-panel">
+                <!-- Stats Grid -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-blue-light" style="background: #eef2ff; color: #4338ca;">
+                                <i class="fas fa-file-signature"></i>
+                            </div>
+                            <div class="stat-number">{{ papers_count }}</div>
+                            <div class="stat-label">Total Exams Created</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-green-light" style="background: #f0fdf4; color: #15803d;">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                            <div class="stat-number">{{ upcoming_count }}</div>
+                            <div class="stat-label">Upcoming Exams</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-yellow-light" style="background: #fffbeb; color: #92400e;">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-number {% if active_count > 0 %}text-success{% endif %}">
+                                {{ active_count }}
+                            </div>
+                            <div class="stat-label">Ongoing Exams</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-red-light" style="background: #fef2f2; color: #991b1b;">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="stat-number {% if malpractice_total > 0 %}text-danger{% endif %}">
+                                {{ malpractice_total }}
+                            </div>
+                            <div class="stat-label">Malpractice Reports</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <!-- Upcoming Exams Table -->
+                    <div class="col-lg-8">
+                        <div class="card card-custom h-100">
+                            <div class="card-header-custom">
+                                <h5 class="card-title-custom"><i class="fas fa-calendar-alt"></i> Upcoming Exams</h5>
+                                <a href="{% url 'schedule_exam_page' %}"
+                                    class="btn btn-primary btn-sm rounded-pill px-3">
+                                    <i class="fas fa-plus me-1"></i> Schedule New
+                                </a>
+                            </div>
+                            <div class="table-responsive p-0">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="ps-4">Exam Name</th>
+                                            <th>Subject</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                            <th class="pe-4 text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for exam in upcoming_exams %}
+                                        <tr>
+                                            <td class="ps-4 fw-medium">{{ exam.exam_name }}</td>
+                                            <td>{{ exam.description|default:"General" }}</td>
+                                            <td>{{ exam.date|date:"M d, Y"|default:"Not set" }}</td>
+                                            <td>
+                                                <span
+                                                    class="badge rounded-pill bg-light text-primary border border-primary-subtle">
+                                                    {{ exam.get_status_display }}
+                                                </span>
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                <button class="btn btn-sm btn-outline-secondary rounded-circle me-1"><i
+                                                        class="fas fa-eye"></i></button>
+                                                <button class="btn btn-sm btn-outline-primary rounded-circle"><i
+                                                        class="fas fa-edit"></i></button>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="5" class="text-center py-5 text-muted">No upcoming exams
+                                                scheduled.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ongoing Exam Highlight -->
+                    <div class="col-lg-4">
+                        {% if active_exams %}
+                        {% with current_exam=active_exams|first %}
+                        <div class="ongoing-card h-100">
+                            <h6 class="text-white-50 mb-3"><span class="ongoing-pulse"></span> ACTIVE SESSION</h6>
+                            <h2 class="mb-4 fw-bold">{{ current_exam.exam_name }}</h2>
+
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Students Active</span>
+                                    <span class="fw-bold">{{ active_count }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Warning Alerts</span>
+                                    <span class="fw-bold text-white">{{ malpractice_total }}</span>
+                                </div>
+                            </div>
+
+                            <a href="{% url 'live_monitoring' %}"
+                                class="btn btn-white text-primary fw-bold w-100 py-3 rounded-pill bg-white border-0">
+                                <i class="fas fa-video me-2"></i> Go to Live Monitoring
+                            </a>
+                        </div>
+                        {% endwith %}
+                        {% else %}
+                        <div
+                            class="card card-custom h-100 d-flex align-items-center justify-content-center p-5 text-center">
+                            <div class="mb-3 fs-1 text-muted"><i class="fas fa-video-slash"></i></div>
+                            <h5 class="text-muted">No ongoing exams at the moment.</h5>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Malpractice Alerts -->
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="card card-custom h-100">
+                            <div class="card-header-custom">
+                                <h5 class="card-title-custom"><i class="fas fa-shield-alt"></i> Recent AI Alerts</h5>
+                                <button class="btn text-primary p-0 fw-semibold" style="font-size: 0.85rem;"
+                                    onclick="switchSection('malpractice', document.querySelector('[onclick*=\'malpractice\']'))">View
+                                    Full
+                                    Logs</button>
+                            </div>
+                            <div class="card-body p-0">
+                                {% for alert in recent_alerts %}
+                                <div class="alert-item">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-light-danger rounded-circle d-flex align-items-center justify-content-center me-3"
+                                            style="width: 40px; height: 40px; color: var(--alert-red); background: #fee2e2;">
+                                            <i class="fas fa-user-secret"></i>
+                                        </div>
+                                        <div>
+                                            <p class="mb-0 fw-semibold">{{ alert.student.name }}</p>
+                                            <small class="text-muted">
+                                                {{ alert.event_type|title }} • {{ alert.timestamp|time:"H:i" }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="severity-pill {% if alert.severity == 'high' %}severity-severe{% else %}severity-minor{% endif %}">
+                                        {{ alert.severity|default:"Moderate"|upper }}
+                                    </span>
+                                </div>
+                                {% empty %}
+                                <div class="p-5 text-center text-muted">No security alerts detected recently.</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="col-lg-6">
+                        <div class="card card-custom h-100">
+                            <div class="card-header-custom">
+                                <h5 class="card-title-custom"><i class="fas fa-bolt"></i> Quick Actions</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <a href="{% url 'create_exam_page' %}" class="quick-action-btn">
+                                            <i class="fas fa-file-signature text-primary"></i>
+                                            <span>Create Question Paper</span>
+                                        </a>
+                                    </div>
+                                    <div class="col-6">
+                                        <a href="{% url 'schedule_exam_page' %}" class="quick-action-btn">
+                                            <i class="fas fa-calendar-alt text-success"></i>
+                                            <span>Schedule Exam</span>
+                                        </a>
+                                    </div>
+                                    <div class="col-6">
+                                        <a href="javascript:void(0)" class="quick-action-btn"
+                                            onclick="switchSection('results', document.querySelector('[onclick*=\'results\']'))">
+                                            <i class="fas fa-chart-pie text-info"></i>
+                                            <span>View Results</span>
+                                        </a>
+                                    </div>
+                                    <div class="col-6">
+                                        <a href="javascript:void(0)" class="quick-action-btn"
+                                            onclick="switchSection('malpractice', document.querySelector('[onclick*=\'malpractice\']'))">
+                                            <i class="fas fa-search text-warning"></i>
+                                            <span>Review Evidence</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Charts -->
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="card-title-custom"><i class="fas fa-chart-area"></i> Average Score per Exam
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="avgScoreChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="card-title-custom"><i class="fas fa-chart-pie"></i> Pass/Fail Distribution
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="passFailChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div> <!-- End Dashboard Section -->
+
+            <!-- Results Section -->
+            <div id="results-section" class="section-panel hidden">
+                <div class="card card-custom">
+                    <div class="card-header-custom">
+                        <h5 class="card-title-custom"><i class="fas fa-poll"></i> Student Performance & Results</h5>
+                        <button class="btn btn-sm btn-outline-primary rounded-pill"><i class="fas fa-download me-1"></i>
+                            Export CSV</button>
+                    </div>
+                    <div class="table-responsive p-0">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4">Student Name</th>
+                                    <th>Exam Name</th>
+                                    <th>Score (%)</th>
+                                    <th>Status</th>
+                                    <th>Completed At</th>
+                                    <th class="pe-4 text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in all_results %}
+                                <tr>
+                                    <td class="ps-4 fw-medium">{{ result.student.name }}</td>
+                                    <td>{{ result.exam_name }}</td>
+                                    <td>
+                                        <div
+                                            class="fw-bold {% if result.percentage_score >= 40 %}text-success{% else %}text-danger{% endif %}">
+                                            {{ result.percentage_score|default:0 }}%
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-success-subtle text-success">Completed</span></td>
+                                    <td>{{ result.completed_at|date:"M d, Y H:i" }}</td>
+                                    <td class="pe-4 text-end">
+                                        <button class="btn btn-sm btn-outline-primary">View Full Report</button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">No student results found yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Malpractice Section -->
+            <div id="malpractice-section" class="section-panel hidden">
+                <div class="card card-custom">
+                    <div class="card-header-custom">
+                        <h5 class="card-title-custom"><i class="fas fa-shield-alt"></i> Security & Malpractice Logs</h5>
+                        <span class="badge bg-danger rounded-pill px-3">{{ malpractice_total }} Total Alerts</span>
+                    </div>
+                    <div class="table-responsive p-0">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4">Student</th>
+                                    <th>Exam</th>
+                                    <th>Detection Type</th>
+                                    <th>Evidence</th>
+                                    <th>Severity</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in all_alerts %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-bold">{{ alert.student.name }}</div>
+                                        <small class="text-muted">ID: {{ alert.student.registration_id }}</small>
+                                    </td>
+                                    <td>{{ alert.exam.exam_name|default:"General" }}</td>
+                                    <td><span class="text-muted">{{ alert.event_type|title }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1 overflow-auto" style="max-width: 200px;">
+                                            {% for img in alert.images.all %}
+                                            <a href="{{ img.image.url }}" target="_blank">
+                                                <img src="{{ img.image.url }}" class="rounded shadow-sm"
+                                                    style="width: 60px; height: 40px; object-fit: cover;"
+                                                    alt="Evidence">
+                                            </a>
+                                            {% empty %}
+                                            <span class="text-muted small">No Image</span>
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span
+                                            class="badge {% if alert.severity == 'high' %}bg-danger{% else %}bg-warning{% endif %}">
+                                            {{ alert.severity|upper }}
+                                        </span>
+                                    </td>
+                                    <td>{{ alert.timestamp|date:"M d, H:i:s" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">No security violations recorded.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Section -->
+            <div id="profile-section" class="section-panel hidden">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="card card-custom text-center p-4">
+                            <div class="avatar-lg bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3"
+                                style="width: 100px; height: 100px; font-size: 3rem;">
+                                {{ teacher.name|first }}
+                            </div>
+                            <h4 class="fw-bold mb-1">{{ teacher.name }}</h4>
+                            <p class="text-muted">{{ teacher.employee_id }}</p>
+                            <div class="badge bg-primary-subtle text-primary px-3 py-2 mt-2">Certified Proctor</div>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="card-title-custom"><i class="fas fa-id-card"></i> Personal Information</h5>
+                                <button class="btn btn-sm btn-primary">Edit Profile</button>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-sm-4 text-muted">Full Name</div>
+                                    <div class="col-sm-8 fw-semibold">{{ teacher.name }}</div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-sm-4 text-muted">Email Address</div>
+                                    <div class="col-sm-8 fw-semibold">{{ teacher.email }}</div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-sm-4 text-muted">Employee ID</div>
+                                    <div class="col-sm-8 fw-semibold">{{ teacher.employee_id }}</div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-sm-4 text-muted">Department</div>
+                                    <div class="col-sm-8 fw-semibold">
+                                        {{ teacher.department|default:"Computer Science" }}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-sm-4 text-muted">Join Date</div>
+                                    <div class="col-sm-8 fw-semibold">{{ teacher.created_at|date:"M d, Y" }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <footer class="mt-5 mb-4 text-center">
+                <p class="text-muted" style="font-size: 0.8rem;">
+                    <i class="fas fa-lock me-1"></i> AI monitoring logs are securely stored and accessible only to
+                    authorized personnel.
+                </p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {{ avg_scores|json_script:"avgScoresData" }}
+    {{ pass_fail_data|json_script:"passFailData" }}
+    <script>
+        // Tab switching logic
+        function switchSection(sectionId, element) {
+            // Hide all sections
+            document.querySelectorAll('.section-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+
+            // Show selected section
+            document.getElementById(sectionId + '-section').classList.remove('hidden');
+
+            // Update sidebar active state
+            document.querySelectorAll('.nav-item-custom').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+
+            // Update Header Title
+            const titles = {
+                'dashboard': 'Teacher Dashboard',
+                'results': 'Student Results',
+                'malpractice': 'Malpractice Reports',
+                'profile': 'My Profile'
+            };
+            document.getElementById('dashboard-title').innerText = titles[sectionId] || 'Teacher Dashboard';
+        }
+
+        // Data from Django
+        const avgScoresData = JSON.parse(document.getElementById('avgScoresData').textContent);
+        const passFailData = JSON.parse(document.getElementById('passFailData').textContent);
+
+        // Avg Score Chart
+        const ctxBar = document.getElementById('avgScoreChart').getContext('2d');
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: avgScoresData.length > 0 ? avgScoresData.map(d => d.name) : ['No Data'],
+                datasets: [{
+                    label: 'Average % Score',
+                    data: avgScoresData.length > 0 ? avgScoresData.map(d => d.score) : [0],
+                    backgroundColor: '#0d6efd',
+                    borderRadius: 8,
+                    barThickness: 30,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { display: false } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Pass/Fail Chart
+        const ctxPie = document.getElementById('passFailChart').getContext('2d');
+        new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: ['Passed', 'Failed'],
+                datasets: [{
+                    data: passFailData.length > 0 && (passFailData[0] + passFailData[1] > 0) ? passFailData : [0, 0],
+                    backgroundColor: ['#2ecc71', '#e74c3c'],
+                    hoverOffset: 4,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // Mobile Sidebar Toggle
+        // In a real version, we'd add a toggle button in the header
+    </script>
+</body>
+
+</html>

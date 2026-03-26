@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ exam.exam_name }} - ExamGuard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(180deg, #f6f9fe 0%, #edf3fb 100%); color: #132238; }
+        .exam-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; padding: 24px; }
+        .surface { background: rgba(255,255,255,.96); border: 1px solid #d7e4f0; border-radius: 22px; box-shadow: 0 18px 40px rgba(19,34,56,.08); }
+        .side-panel { padding: 22px; position: sticky; top: 24px; align-self: start; }
+        .main-panel { padding: 24px; position: relative; }
+        .camera-feed { width: 100%; height: 220px; object-fit: cover; border-radius: 18px; background: #0f172a; border: 2px solid #e2ecf8; }
+        .info-card, .top-box, .question-shell { border: 1px solid #d7e4f0; border-radius: 18px; background: #fbfdff; }
+        .info-card, .top-box { padding: 16px; }
+        .question-shell { padding: 22px; min-height: 400px; }
+        .muted { color: #607389; }
+        .label { color: #607389; font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+        .value { font-size: 1.05rem; font-weight: 800; margin-top: 6px; }
+        .question-card { display: none; }
+        .question-card.active { display: block; }
+        .option-tile { border: 1px solid #d7e4f0; border-radius: 16px; padding: 14px; background: white; cursor: pointer; margin-bottom: 12px; }
+        .option-tile.selected { background: #e8f1ff; border-color: #8fb7ec; }
+        .option-input { display: none; }
+        .progress-wrap { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+        .progress-pill { min-width: 42px; height: 38px; border-radius: 14px; border: 1px solid #d7e4f0; background: white; font-weight: 700; }
+        .progress-pill.active { background: #165fcb; color: white; border-color: #165fcb; }
+        .progress-pill.answered { background: #e8f7ee; border-color: #b9e0c7; color: #148353; }
+        .progress-pill.active.answered { background: #165fcb; border-color: #165fcb; color: white; }
+        .warning-banner { display: none; margin-bottom: 18px; border-radius: 18px; padding: 15px 18px; background: #fee8e8; border: 1px solid #f1bdbd; color: #982828; }
+        .paused-overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(15,23,42,.62); border-radius: 22px; z-index: 10; }
+        .paused-card { background: white; border-radius: 22px; padding: 28px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(15,23,42,.18); }
+        .record-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #fee8e8; color: #c63f3f; font-weight: 700; }
+        .record-dot { width: 9px; height: 9px; border-radius: 50%; background: #c63f3f; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: .35; } 100% { opacity: 1; } }
+        @media (max-width: 960px) { .exam-layout { grid-template-columns: 1fr; } .side-panel { position: static; } }
+    </style>
+</head>
+<body>
+    {{ saved_answers_json|json_script:"savedAnswersData" }}
+    {% csrf_token %}
+    <input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+
+    <div class="exam-layout">
+        <aside class="surface side-panel">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="rounded-4 d-inline-flex align-items-center justify-content-center text-white" style="width:48px;height:48px;background:linear-gradient(135deg,#1a73e8,#10458d);">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div>
+                    <div class="fw-bold fs-5">ExamGuard</div>
+                    <div class="muted">AI proctoring active</div>
+                </div>
+            </div>
+
+            <video id="camera-preview" class="camera-feed" autoplay playsinline muted></video>
+            <canvas id="analysis-canvas" style="display:none;"></canvas>
+
+            <div class="mt-3">
+                <span class="record-badge"><span class="record-dot"></span>Recording active</span>
+            </div>
+
+            <div class="d-grid gap-3 mt-4">
+                <div class="info-card">
+                    <div class="label">Student</div>
+                    <div class="value">{{ student.name }}</div>
+                    <div class="small muted">{{ student.student_id|default:student.email }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Department</div>
+                    <div class="value">
+                        {% if exam.department %}
+                            {{ exam.department.name }}
+                        {% elif student.department %}
+                            {{ student.department.name }}
+                        {% else %}
+                            General
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Warnings</div>
+                    <div class="value"><span id="warning-summary">{{ exam.warning_count }}</span> / {{ exam.max_warnings }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Microphone</div>
+                    <div class="value" id="mic-status">Checking...</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Gaze</div>
+                    <div class="value" id="gaze-status">Waiting...</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Objects</div>
+                    <div class="value" id="object-status">Clear</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Behavior</div>
+                    <div class="value" id="behavior-status">Starting...</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="surface main-panel">
+            <div class="paused-overlay" id="paused-overlay">
+                <div class="paused-card">
+                    <div class="display-5 text-warning"><i class="fas fa-pause-circle"></i></div>
+                    <h3 class="fw-bold mt-3">Exam Paused By Teacher</h3>
+                    <p class="muted mb-0">Your attempt is temporarily frozen. Stay on this page and wait for the teacher to resume the session.</p>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+                <div>
+                    <div class="label">Online Examination</div>
+                    <h1 class="fw-bold mb-1">{{ exam.exam_name }}</h1>
+                    <div class="muted">{{ paper.description|default:"Follow the instructions and answer carefully." }}</div>
+                </div>
+                <button type="button" class="btn btn-danger" id="submit-exam-button" onclick="submitExam()">
+                    <i class="fas fa-paper-plane me-2"></i>Submit Exam
+                </button>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><div class="top-box"><div class="label">Duration</div><strong>{{ exam.duration }} minutes</strong></div></div>
+                <div class="col-md-4"><div class="top-box"><div class="label">Questions</div><strong>{{ questions|length }}</strong></div></div>
+                <div class="col-md-4"><div class="top-box"><div class="label">Time remaining</div><strong id="exam-timer">--:--</strong></div></div>
+            </div>
+
+            {% if exam.instructions %}
+                <div class="alert alert-info border-0 rounded-4 mb-3">
+                    <strong>Instructions:</strong> {{ exam.instructions }}
+                </div>
+            {% endif %}
+
+            <div id="warning-alert" class="warning-banner">
+                <div class="fw-bold mb-1" id="warning-text">Proctoring violation detected</div>
+                <div id="warning-message">Please return to normal exam behavior immediately.</div>
+                <div class="small mt-2" id="warning-count">Warning 0 of 0</div>
+            </div>
+
+            <div class="question-shell">
+                {% for question in questions %}
+                    <section class="question-card {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}" data-question-id="{{ question.id }}" data-question-type="{{ question.question_type }}">
+                        <div class="label mb-2">Question {{ forloop.counter }} of {{ questions|length }} | {{ question.get_question_type_display }}</div>
+                        <div class="fs-4 fw-bold mb-4">{{ question.text }}</div>
+
+                        {% if question.question_type == 'mcq' %}
+                            {% for key, val in question.get_options %}
+                                <div class="option-tile" onclick="selectOption(this)">
+                                    <label class="d-flex gap-3 align-items-start mb-0">
+                                        <input class="option-input" type="radio" name="q{{ question.id }}" value="{{ key }}" data-qid="{{ question.id }}">
+                                        <span class="rounded-4 d-inline-flex align-items-center justify-content-center fw-bold" style="width:34px;height:34px;background:#eaf1fb;color:#165fcb;">{{ key }}</span>
+                                        <span>{{ val }}</span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="info-card">
+                                <label class="form-label fw-semibold">Enter your answer</label>
+                                <input type="text" class="form-control one-word-input" data-qid="{{ question.id }}" placeholder="Type your answer here">
+                                <div class="small muted mt-2">Your response is auto-saved while you type.</div>
+                            </div>
+                        {% endif %}
+                    </section>
+                {% endfor %}
+
+                <div class="d-flex justify-content-between gap-2 flex-wrap mt-4">
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary" id="prev-button" onclick="handleNavigation(-1)">Previous</button>
+                        <button type="button" class="btn btn-outline-secondary" id="skip-button" onclick="handleNavigation(1)">Skip</button>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="next-button" onclick="handleNavigation(1)">Next Question</button>
+                </div>
+
+                <div class="progress-wrap" id="question-progress">
+                    {% for question in questions %}
+                        <button type="button" class="progress-pill {% if forloop.first %}active{% endif %}" onclick="showQuestion({{ forloop.counter0 }})">{{ forloop.counter }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const submitUrl = "{{ submit_url }}";
+        const confirmSubmitUrl = "{{ confirm_submit_url }}";
+        const examStatusUrl = "{{ exam_status_url }}";
+        const uploadAudioEvidenceUrl = "{% url 'upload_audio_evidence' %}";
+        const startCalibrationUrl = "{% url 'start_calibration' %}";
+        const collectBaselineUrl = "{% url 'collect_baseline_data' %}";
+        const completeCalibrationUrl = "{% url 'complete_calibration' %}";
+        const adaptiveProctoringUrl = "{% url 'adaptive_proctoring_check' %}";
+        const dashboardUrl = "{% url 'student_dashboard' %}";
+        const savedAnswers = JSON.parse(document.getElementById('savedAnswersData').textContent || '{}');
+        const examRules = {
+            disableNavigation: {{ exam.rules.disable_navigation|yesno:"true,false" }},
+            disableCopyPaste: {{ exam.rules.disable_copy_paste|yesno:"true,false" }},
+            fullscreenMode: {{ exam.rules.fullscreen_mode|yesno:"true,false" }},
+            audioMonitoring: {{ exam.rules.audio_monitoring|yesno:"true,false" }},
+            webcamRequired: {{ exam.rules.webcam_required|yesno:"true,false" }},
+            autoSubmit: {{ exam.rules.auto_submit|yesno:"true,false" }}
+        };
+
+        let cameraStream = null;
+        let audioStream = null;
+        let audioContext = null;
+        let audioAnalyser = null;
+        let audioDataArray = null;
+        let audioRecorder = null;
+        let latestAudioBlob = null;
+        let lastUploadedAudioEventId = null;
+        let currentAudioLevel = 0;
+        let microphoneReady = null;
+        let examActive = true;
+        let teacherPaused = false;
+        let localSetupAlert = false;
+        let currentIndex = 0;
+        let remainingSeconds = {{ exam.duration|default:60 }} * 60;
+        let baselineId = null;
+        let calibrationCompleted = false;
+        let calibrationDeadline = 0;
+        let behaviorMonitorInterval = null;
+        let latestGazeAlert = false;
+        const questionCards = Array.from(document.querySelectorAll('.question-card'));
+        const progressPills = Array.from(document.querySelectorAll('.progress-pill'));
+        const textSaveTimers = {};
+        const behaviorMetrics = {
+            typingIntervals: [],
+            mouseSpeeds: [],
+            lastKeyTime: null,
+            lastMouseEvent: null,
+            gazeEvents: 0
+        };
+
+        function csrfToken() { return document.getElementById('csrf-token').value; }
+
+        function setMonitorStatus(elementId, value) {
+            const element = document.getElementById(elementId);
+            if (element) element.textContent = value;
+        }
+
+        function average(values) {
+            if (!values.length) return 0;
+            return values.reduce((sum, value) => sum + value, 0) / values.length;
+        }
+
+        function stddev(values) {
+            if (values.length < 2) return 0;
+            const mean = average(values);
+            const variance = average(values.map((value) => (value - mean) ** 2));
+            return Math.sqrt(variance);
+        }
+
+        function remember(list, value, maxItems = 30) {
+            list.push(value);
+            if (list.length > maxItems) list.splice(0, list.length - maxItems);
+        }
+
+        function setPausedState(paused) {
+            teacherPaused = paused;
+            document.getElementById('paused-overlay').style.display = paused ? 'flex' : 'none';
+            document.querySelectorAll('.question-card input').forEach((input) => input.disabled = paused);
+            document.getElementById('submit-exam-button').disabled = paused;
+            document.getElementById('prev-button').disabled = paused || currentIndex === 0;
+            document.getElementById('skip-button').disabled = paused;
+            document.getElementById('next-button').disabled = paused || currentIndex === questionCards.length - 1;
+        }
+
+        function updateTimerDisplay() {
+            const total = Math.max(0, remainingSeconds);
+            const minutes = String(Math.floor(total / 60)).padStart(2, '0');
+            const seconds = String(total % 60).padStart(2, '0');
+            document.getElementById('exam-timer').textContent = `${minutes}:${seconds}`;
+        }
+
+        function showQuestion(index) {
+            console.log(`Navigating to question index: ${index} (Total: ${questionCards.length})`);
+            if (index < 0 || index >= questionCards.length) {
+                console.warn("Invalid question index requested:", index);
+                return;
+            }
+            currentIndex = index;
+            questionCards.forEach((card, cardIndex) => {
+                card.classList.toggle('active', cardIndex === index);
+            });
+            progressPills.forEach((pill, pillIndex) => {
+                pill.classList.toggle('active', pillIndex === index);
+            });
+            
+            const prevBtn = document.getElementById('prev-button');
+            const nextBtn = document.getElementById('next-button');
+            if (prevBtn) prevBtn.disabled = teacherPaused || index === 0;
+            if (nextBtn) nextBtn.disabled = teacherPaused || index === questionCards.length - 1;
+        }
+
+        function handleNavigation(direction) {
+            if (teacherPaused || !examActive) return;
+            showQuestion(currentIndex + direction);
+        }
+
+        function updateProgress() {
+            questionCards.forEach((card, index) => {
+                const answer = savedAnswers[String(card.dataset.questionId)];
+                progressPills[index].classList.toggle('answered', Boolean(answer));
+            });
+        }
+
+        function restoreSavedAnswers() {
+            try {
+                questionCards.forEach((card) => {
+                    const qId = String(card.dataset.questionId);
+                    const answer = savedAnswers[qId];
+                    if (!answer) return;
+                    
+                    if (card.dataset.questionType === 'mcq') {
+                        const radio = card.querySelector(`input[type="radio"][value="${answer}"]`);
+                        if (radio) {
+                            radio.checked = true;
+                            const tile = radio.closest('.option-tile');
+                            if (tile) tile.classList.add('selected');
+                        }
+                    } else {
+                        const textInput = card.querySelector('.one-word-input');
+                        if (textInput) textInput.value = answer;
+                    }
+                });
+                updateProgress();
+            } catch (err) {
+                console.error("Error restoring saved answers:", err);
+            }
+        }
+
+        function saveAnswer(questionId, answer) {
+            fetch("{% url 'save_answer' %}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
+                body: JSON.stringify({ question_id: questionId, answer: answer, exam_id: "{{ exam.id }}" })
+            })
+            .then((response) => {
+                if (response.status === 409) setPausedState(true);
+                return response.json().catch(() => ({}));
+            })
+            .catch(() => null);
+        }
+
+        function selectOption(tile) {
+            if (teacherPaused || !examActive) return;
+            const radio = tile.querySelector('input[type="radio"]');
+            tile.closest('.question-card').querySelectorAll('.option-tile').forEach((item) => item.classList.remove('selected'));
+            tile.classList.add('selected');
+            radio.checked = true;
+            savedAnswers[String(radio.dataset.qid)] = radio.value;
+            updateProgress();
+            saveAnswer(radio.dataset.qid, radio.value);
+        }
+
+        function scheduleTextSave(input) {
+            if (teacherPaused || !examActive) return;
+            const questionId = String(input.dataset.qid);
+            savedAnswers[questionId] = input.value.trim();
+            updateProgress();
+            clearTimeout(textSaveTimers[questionId]);
+            textSaveTimers[questionId] = setTimeout(() => saveAnswer(questionId, input.value.trim()), 450);
+        }
+
+        function showWarning(count, max, terminated, types) {
+            localSetupAlert = false;
+            const banner = document.getElementById('warning-alert');
+            banner.style.display = 'block';
+            document.getElementById('warning-summary').textContent = count;
+            document.getElementById('warning-count').textContent = `Warning ${count} of ${max}`;
+            document.getElementById('warning-text').textContent = terminated ? 'Exam terminated' : 'Proctoring violation detected';
+            document.getElementById('warning-message').textContent = terminated ? 'Your exam access has been revoked.' : `Violation type: ${types.join(', ')}`;
+        }
+
+        function showLocalAlert(title, message) {
+            localSetupAlert = true;
+            const banner = document.getElementById('warning-alert');
+            banner.style.display = 'block';
+            document.getElementById('warning-text').textContent = title;
+            document.getElementById('warning-message').textContent = message;
+            document.getElementById('warning-count').textContent = 'Waiting for live proctoring sync';
+        }
+
+        function hideWarning() {
+            if (localSetupAlert) return;
+            document.getElementById('warning-alert').style.display = 'none';
+        }
+
+        function trackTypingCadence() {
+            if (!examActive || teacherPaused) return;
+            const now = Date.now();
+            if (behaviorMetrics.lastKeyTime) {
+                remember(behaviorMetrics.typingIntervals, Math.max(0, now - behaviorMetrics.lastKeyTime), 40);
+            }
+            behaviorMetrics.lastKeyTime = now;
+        }
+
+        function trackMouseMovement(event) {
+            if (!examActive || teacherPaused) return;
+            const now = Date.now();
+            if (behaviorMetrics.lastMouseEvent) {
+                const dx = event.clientX - behaviorMetrics.lastMouseEvent.x;
+                const dy = event.clientY - behaviorMetrics.lastMouseEvent.y;
+                const dt = Math.max(1, now - behaviorMetrics.lastMouseEvent.t);
+                const speed = Math.sqrt((dx * dx) + (dy * dy)) / (dt / 1000);
+                remember(behaviorMetrics.mouseSpeeds, Number(speed.toFixed(2)), 40);
+            }
+            behaviorMetrics.lastMouseEvent = { x: event.clientX, y: event.clientY, t: now };
+        }
+
+        function snapshotBehaviorMetrics(reset = false) {
+            const payload = {
+                head_movement_freq: behaviorMetrics.gazeEvents * 12,
+                eye_blink_rate: 0,
+                typing_variance: Number((stddev(behaviorMetrics.typingIntervals) / 1000).toFixed(4)),
+                mouse_pattern: {
+                    avg_speed: Number(average(behaviorMetrics.mouseSpeeds).toFixed(4)),
+                    samples: behaviorMetrics.mouseSpeeds.length
+                }
+            };
+            if (reset) {
+                behaviorMetrics.typingIntervals = [];
+                behaviorMetrics.mouseSpeeds = [];
+                behaviorMetrics.gazeEvents = 0;
+            }
+            return payload;
+        }
+
+        async function postBehaviorData(url, payload) {
+            const body = new URLSearchParams(payload);
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken(),
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                },
+                body
+            });
+            return response.json();
+        }
+
+        async function uploadAudioEvidence(eventId) {
+            if (!latestAudioBlob || !eventId || lastUploadedAudioEventId === eventId) return;
+            const formData = new FormData();
+            formData.append('event_id', eventId);
+            formData.append('audio', latestAudioBlob, `exam-audio-${eventId}.webm`);
+
+            try {
+                const response = await fetch(uploadAudioEvidenceUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken() },
+                    body: formData
+                });
+                const data = await response.json();
+                if (data.success) {
+                    lastUploadedAudioEventId = eventId;
+                }
+            } catch (error) {
+                return null;
+            }
+        }
+
+        async function sendBaselineSnapshot() {
+            if (!baselineId || calibrationCompleted || teacherPaused || !examActive) return;
+            const metrics = snapshotBehaviorMetrics(true);
+            await Promise.all([
+                postBehaviorData(collectBaselineUrl, {
+                    baseline_id: baselineId,
+                    data_type: 'typing_rhythm',
+                    typing_variance: metrics.typing_variance
+                }),
+                postBehaviorData(collectBaselineUrl, {
+                    baseline_id: baselineId,
+                    data_type: 'mouse_pattern',
+                    mouse_data: JSON.stringify(metrics.mouse_pattern)
+                })
+            ]).catch(() => null);
+        }
+
+        async function finishCalibration() {
+            if (!baselineId || calibrationCompleted) return;
+            calibrationCompleted = true;
+            setMonitorStatus('behavior-status', 'Monitoring');
+            await postBehaviorData(completeCalibrationUrl, { baseline_id: baselineId }).catch(() => null);
+        }
+
+        async function runAdaptiveBehaviorCheck() {
+            if (!calibrationCompleted || teacherPaused || !examActive) return;
+            const metrics = snapshotBehaviorMetrics(true);
+            try {
+                const data = await postBehaviorData(adaptiveProctoringUrl, {
+                    exam_id: "{{ exam.id }}",
+                    head_movement_freq: metrics.head_movement_freq,
+                    eye_blink_rate: metrics.eye_blink_rate,
+                    typing_variance: metrics.typing_variance,
+                    mouse_pattern: JSON.stringify(metrics.mouse_pattern)
+                });
+                if (!data.success) return;
+                if (data.anomalies_detected > 0) {
+                    setMonitorStatus('behavior-status', 'Alert');
+                    const anomalyTypes = (data.anomalies || []).map((item) => item.type.replace('_', ' '));
+                    showWarning(data.warning_count || 0, data.max_warnings || {{ exam.max_warnings }}, false, anomalyTypes.length ? anomalyTypes : ['Behavioral anomaly']);
+                } else {
+                    setMonitorStatus('behavior-status', 'Monitoring');
+                }
+            } catch (error) {
+                setMonitorStatus('behavior-status', 'Unavailable');
+            }
+        }
+
+        async function startBehaviorCalibration() {
+            setMonitorStatus('behavior-status', 'Calibrating');
+            try {
+                const data = await postBehaviorData(startCalibrationUrl, { exam_id: "{{ exam.id }}" });
+                if (!data.success) {
+                    setMonitorStatus('behavior-status', 'Unavailable');
+                    return;
+                }
+                baselineId = data.baseline_id;
+                calibrationDeadline = Date.now() + 15000;
+                behaviorMonitorInterval = window.setInterval(async () => {
+                    if (!examActive) return;
+                    if (!calibrationCompleted) {
+                        await sendBaselineSnapshot();
+                        if (Date.now() >= calibrationDeadline) {
+                            await finishCalibration();
+                        }
+                    } else {
+                        await runAdaptiveBehaviorCheck();
+                    }
+                }, 5000);
+            } catch (error) {
+                setMonitorStatus('behavior-status', 'Unavailable');
+            }
+        }
+
+        function finalizeExam(autoSubmit = false) {
+            if (teacherPaused) return;
+            examActive = false;
+            window.location.href = autoSubmit ? submitUrl : confirmSubmitUrl;
+        }
+
+        function submitExam() {
+            if (!confirm('Move to the submission page and finish this exam?')) return;
+            finalizeExam(false);
+        }
+
+        function refreshExamStatus() {
+            fetch(examStatusUrl, { cache: 'no-store' })
+                .then((response) => response.json())
+                .then((data) => {
+                    remainingSeconds = data.remaining_seconds ?? remainingSeconds;
+                    updateTimerDisplay();
+                    setPausedState(Boolean(data.teacher_paused));
+                    document.getElementById('warning-summary').textContent = data.warning_count || 0;
+                    if (data.warning_count > 0) showWarning(data.warning_count, data.max_warnings, data.status === 'cancelled', ['AI Security Violation']);
+                    else hideWarning();
+                    if (data.status === 'cancelled' || data.status === 'completed') {
+                        examActive = false;
+                        window.location.href = data.redirect_url || dashboardUrl;
+                    } else if (data.time_up && examRules.autoSubmit && !data.teacher_paused && examActive) {
+                        finalizeExam(true);
+                    }
+                })
+                .catch(() => null);
+        }
+
+        function recordViolation(type) {
+            if (teacherPaused || !examActive) return;
+            fetch("{% url 'record_tab_switch' %}", { method: "POST", headers: { "X-CSRFToken": csrfToken() } })
+                .then((response) => response.json())
+                .then((data) => {
+                    if (data.status === 'paused') return setPausedState(true);
+                    if (data.status === 'terminated') {
+                        examActive = false;
+                        alert(data.message);
+                        window.location.href = dashboardUrl;
+                    } else if (data.status === 'warning') {
+                        showWarning(data.count, data.max, false, [type || 'Browsing violation']);
+                    }
+                })
+                .catch(() => null);
+        }
+
+        function sendFrameForAnalysis() {
+            if (teacherPaused || !examActive) return;
+            const video = document.getElementById('camera-preview');
+            const canvas = document.getElementById('analysis-canvas');
+            if (!video.videoWidth || !video.videoHeight) return;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            fetch("{% url 'analyze_frame' %}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
+                body: JSON.stringify({
+                    image: canvas.toDataURL('image/jpeg', 0.75),
+                    audio_level: currentAudioLevel,
+                    microphone_ready: microphoneReady
+                })
+            })
+            .then((response) => response.json())
+            .then((data) => {
+                if (!data.success) return;
+                if (data.teacher_paused) return setPausedState(true);
+                latestGazeAlert = Boolean(data.gaze_alert);
+                if (latestGazeAlert) {
+                    behaviorMetrics.gazeEvents += 1;
+                }
+                setMonitorStatus('gaze-status', data.gaze_alert ? `Away (${data.gaze_direction})` : 'Centered');
+                setMonitorStatus('object-status', data.devices_detected.length ? data.devices_detected.join(', ') : 'Clear');
+                if (examRules.audioMonitoring) {
+                    if (microphoneReady === false || data.audio_reason === 'microphone_unavailable') {
+                        setMonitorStatus('mic-status', 'Unavailable');
+                    } else if (data.audio_alert) {
+                        setMonitorStatus('mic-status', `Alert (${Math.round((data.audio_level || 0) * 100)}%)`);
+                        uploadAudioEvidence(data.event_id);
+                    } else {
+                        setMonitorStatus('mic-status', 'Monitoring');
+                    }
+                }
+                if (data.warning_count > 0) showWarning(data.warning_count, data.max_warnings, data.exam_terminated, data.violations.length ? data.violations : ['AI Security Violation']);
+                else hideWarning();
+                if (data.exam_terminated) {
+                    examActive = false;
+                    setTimeout(() => window.location.href = dashboardUrl, 1200);
+                }
+            })
+            .catch(() => null);
+        }
+
+        async function startVideoStream() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                document.getElementById('camera-preview').srcObject = cameraStream;
+            } catch (error) {
+                setMonitorStatus('gaze-status', 'Camera blocked');
+                setMonitorStatus('object-status', 'Camera blocked');
+                showLocalAlert('Camera access required', 'Allow webcam access to continue with AI proctoring.');
+            }
+        }
+
+        function beginAudioSampling() {
+            if (!audioAnalyser || !audioDataArray) return;
+            audioAnalyser.getByteTimeDomainData(audioDataArray);
+            let sumSquares = 0;
+            for (const value of audioDataArray) {
+                const normalized = (value - 128) / 128;
+                sumSquares += normalized * normalized;
+            }
+            currentAudioLevel = Number(Math.min(Math.sqrt(sumSquares / audioDataArray.length) * 2.5, 1).toFixed(4));
+            if (examRules.audioMonitoring && microphoneReady !== false) {
+                setMonitorStatus('mic-status', currentAudioLevel >= 0.14 ? `Active (${Math.round(currentAudioLevel * 100)}%)` : 'Monitoring');
+            }
+            if (examActive) window.requestAnimationFrame(beginAudioSampling);
+        }
+
+        async function startAudioStream() {
+            if (!examRules.audioMonitoring) {
+                microphoneReady = null;
+                setMonitorStatus('mic-status', 'Disabled');
+                return;
+            }
+
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                microphoneReady = true;
+                setMonitorStatus('mic-status', 'Monitoring');
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(audioStream);
+                audioAnalyser = audioContext.createAnalyser();
+                audioAnalyser.fftSize = 2048;
+                audioDataArray = new Uint8Array(audioAnalyser.fftSize);
+                source.connect(audioAnalyser);
+                if (window.MediaRecorder) {
+                    const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                        ? { mimeType: 'audio/webm;codecs=opus' }
+                        : undefined;
+                    audioRecorder = new MediaRecorder(audioStream, options);
+                    audioRecorder.addEventListener('dataavailable', (event) => {
+                        if (event.data && event.data.size > 0) {
+                            latestAudioBlob = event.data;
+                        }
+                    });
+                    audioRecorder.start(3000);
+                }
+                beginAudioSampling();
+            } catch (error) {
+                microphoneReady = false;
+                currentAudioLevel = 0;
+                setMonitorStatus('mic-status', 'Unavailable');
+                showLocalAlert('Microphone access required', 'Allow microphone access so audio anomalies can be monitored.');
+            }
+        }
+
+        function requestFullscreenIfRequired() {
+            if (!examRules.fullscreenMode || document.fullscreenElement) return;
+            document.documentElement.requestFullscreen?.().catch(() => null);
+        }
+
+        document.addEventListener('contextmenu', (event) => { if (examRules.disableCopyPaste && !teacherPaused) event.preventDefault(); });
+        document.addEventListener('copy', (event) => { if (examRules.disableCopyPaste && !teacherPaused) event.preventDefault(); });
+        document.addEventListener('paste', (event) => { if (examRules.disableCopyPaste && !teacherPaused) event.preventDefault(); });
+        document.addEventListener('keydown', (event) => {
+            if (examRules.disableCopyPaste && !teacherPaused && (event.ctrlKey || event.metaKey) && ['c', 'v', 'j', 'u'].includes(event.key.toLowerCase())) event.preventDefault();
+        });
+        document.addEventListener('keydown', trackTypingCadence, true);
+        document.addEventListener('mousemove', trackMouseMovement, { passive: true });
+        document.addEventListener('visibilitychange', () => { if (examRules.disableNavigation && document.hidden) recordViolation('Tab switch'); });
+        window.addEventListener('blur', () => { if (examRules.disableNavigation) recordViolation('Window blur'); });
+        document.addEventListener('fullscreenchange', () => {
+            if (examRules.fullscreenMode && examActive && !teacherPaused && !document.fullscreenElement) recordViolation('Fullscreen exit');
+        });
+
+        if (examRules.disableNavigation) {
+            history.pushState(null, null, location.href);
+            window.onpopstate = function () { history.go(1); };
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            restoreSavedAnswers();
+            updateTimerDisplay();
+            showQuestion(0);
+            requestFullscreenIfRequired();
+            startVideoStream();
+            startAudioStream();
+            startBehaviorCalibration();
+            document.querySelectorAll('.one-word-input').forEach((input) => input.addEventListener('input', () => scheduleTextSave(input)));
+            refreshExamStatus();
+            setInterval(refreshExamStatus, 3000);
+            setInterval(sendFrameForAnalysis, 3000);
+            setInterval(() => {
+                if (!examActive || teacherPaused) return;
+                if (remainingSeconds > 0) remainingSeconds -= 1;
+                updateTimerDisplay();
+                if (remainingSeconds <= 0 && examRules.autoSubmit) finalizeExam(true);
+            }, 1000);
+        });
+
+        window.onbeforeunload = () => examActive ? 'Exam in progress. Leaving this page may end your session.' : undefined;
+        window.addEventListener('beforeunload', () => {
+            if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+            if (audioStream) audioStream.getTracks().forEach((track) => track.stop());
+            if (audioRecorder && audioRecorder.state !== 'inactive') audioRecorder.stop();
+            if (audioContext) audioContext.close().catch(() => null);
+            if (behaviorMonitorInterval) window.clearInterval(behaviorMonitorInterval);
+        });
+    </script>
+</body>
+</html>

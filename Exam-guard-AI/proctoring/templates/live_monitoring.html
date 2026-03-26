@@ -1,0 +1,166 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Monitoring - Teacher Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f0f2f5;
+        }
+
+        .monitoring-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .student-feed {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .feed-video {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            overflow: hidden;
+        }
+
+        .feed-video img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .feed-info {
+            padding: 15px;
+        }
+
+        .warning-count {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(231, 76, 60, 0.9);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .live-indicator {
+            width: 10px;
+            height: 10px;
+            background: #2ecc71;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark bg-dark px-4">
+        <a class="navbar-brand" href="{% url 'teacher_dashboard' %}">
+            <i class="fas fa-arrow-left me-2"></i> Back to Dashboard
+        </a>
+        <span class="navbar-text text-white">
+            <span class="live-indicator"></span> LIVE EXAM MONITORING
+        </span>
+    </nav>
+
+    <div class="monitoring-grid">
+        {% for card in attempt_cards %}
+        <div class="student-feed">
+            <div class="warning-count">
+                <i class="fas fa-exclamation-triangle me-1"></i> {{ card.attempt.warning_count }} Warnings
+            </div>
+            <div class="feed-video">
+                {% if card.latest_image %}
+                <img src="{{ card.latest_image.image.url }}" alt="Latest evidence for {{ card.attempt.student.name }}">
+                {% else %}
+                <i class="fas fa-user-graduate fa-4x opacity-25"></i>
+                {% endif %}
+            </div>
+            <div class="feed-info">
+                <h6 class="mb-1">{{ card.attempt.student.name }}</h6>
+                <small class="text-muted">{{ card.attempt.exam_name }}</small>
+                {% if card.latest_event %}
+                <div class="small text-muted mt-2">
+                    Latest alert: {{ card.latest_event.event_type|title }} at {{ card.latest_event.timestamp|time:"H:i:s" }}
+                </div>
+                {% endif %}
+                <div class="mt-2 text-end">
+                    <button class="btn btn-sm btn-outline-danger" onclick="terminateAttempt({{ card.attempt.id }})">Terminate</button>
+                    {% if card.latest_image %}
+                    <a class="btn btn-sm btn-primary" href="{{ card.latest_image.image.url }}" target="_blank">View Evidence</a>
+                    {% else %}
+                    <button class="btn btn-sm btn-secondary" disabled>No Evidence</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 mt-5">
+            <h3 class="text-muted">No ongoing exams at the moment.</h3>
+            <p>Wait for students to start their exams.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <script>
+        function terminateAttempt(attemptId) {
+            if (!confirm('Terminate this student attempt?')) {
+                return;
+            }
+
+            fetch(`/teacher/terminate-attempt/${attemptId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert(data.error || 'Unable to terminate attempt.');
+                    }
+                })
+                .catch(() => alert('Unable to terminate attempt.'));
+        }
+
+        // Auto refresh every 30 seconds to update warning counts
+        setTimeout(() => location.reload(), 30000);
+    </script>
+</body>
+
+</html>

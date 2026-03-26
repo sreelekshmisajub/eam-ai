@@ -1,0 +1,196 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Pending Review</div>
+            <div class="summary-value">{{ pending_count }}</div>
+            <div class="summary-foot">Awaiting admin approval</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Approved</div>
+            <div class="summary-value">{{ approved_count }}</div>
+            <div class="summary-foot">Exam access unlocked</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Rejected</div>
+            <div class="summary-value">{{ rejected_count }}</div>
+            <div class="summary-foot">Need re-upload or correction</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="summary-card">
+            <div class="summary-label">Not Uploaded</div>
+            <div class="summary-value">{{ missing_count }}</div>
+            <div class="summary-foot">No proof submitted yet</div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card mb-4">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Verification Queue</h2>
+            <p class="section-note">Filter the queue and review student identity documents before exam access is enabled.</p>
+        </div>
+    </div>
+    <div class="px-4 pb-4 pt-3">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Status filter</label>
+                <select class="form-select" name="status" required>
+                    {% for item in status_filters %}
+                        <option value="{{ item.value }}" {% if selected_status == item.value %}selected{% endif %}>{{ item.label }} ({{ item.count }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-8 d-flex gap-2 justify-content-md-end">
+                <a href="{% url 'admin_student_verification' %}" class="btn btn-outline-secondary rounded-pill px-4">Reset</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">Apply Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card-grid">
+    {% for row in student_rows %}
+        <div class="surface-card">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">{{ row.student.name }}</h2>
+                    <p class="section-note">{{ row.student.email }} · {{ row.student.student_id|default:row.student.registration_id }}</p>
+                </div>
+                <span class="status-pill {% if row.student.id_proof_status == 'approved' %}success{% elif row.student.id_proof_status == 'pending' %}warning{% elif row.student.id_proof_status == 'rejected' %}danger{% else %}neutral{% endif %}">
+                    {{ row.student.get_id_proof_status_display }}
+                </span>
+            </div>
+            <div class="p-4 pt-3">
+                <div class="row g-4">
+                    <div class="col-lg-4">
+                        <div class="media-card">
+                            {% if row.student.photo %}
+                                <img src="{{ row.student.photo.url }}" alt="{{ row.student.name }}" class="media-preview">
+                            {% else %}
+                                <div class="empty-state">No face image available.</div>
+                            {% endif %}
+                            <div class="media-card-body">
+                                <div class="fw-bold">Registered Face Image</div>
+                                <div class="text-muted small">Stored during registration for exam-time face verification.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="media-card">
+                            <div class="media-card-body">
+                                <div class="fw-bold mb-3">Student Details</div>
+                                <div class="mini-stat mb-2"><i class="fas fa-building-columns"></i> {{ row.student.department.name|default:"Not assigned" }}</div>
+                                <div class="mini-stat mb-2"><i class="fas fa-user-graduate"></i> {{ row.student.academic_stage|default:"Not provided" }}</div>
+                                <div class="mini-stat mb-2"><i class="fas fa-file-lines"></i> {{ row.attempt_count }} exam attempt{{ row.attempt_count|pluralize }}</div>
+                                <div class="mini-stat mb-2"><i class="fas fa-triangle-exclamation"></i> {{ row.warning_count }} warning{{ row.warning_count|pluralize }}</div>
+                                {% if row.last_attempt %}
+                                    <div class="text-muted small mt-3">Last exam: {{ row.last_attempt.exam_name }} ({{ row.last_attempt.get_status_display }})</div>
+                                {% endif %}
+                                {% if row.student.id_proof %}
+                                    <div class="mt-3">
+                                        <a href="{{ row.student.id_proof.url }}" class="btn btn-outline-primary btn-sm rounded-pill px-3" target="_blank">Open ID Proof</a>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-secondary border-0 mt-3 mb-0">The student has not uploaded an ID proof yet.</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="media-card">
+                            <div class="media-card-body">
+                                <div class="fw-bold mb-3">Admin Review</div>
+                                {% if row.student.id_proof_reviewed_at %}
+                                    <div class="text-muted small mb-3">
+                                        Reviewed {{ row.student.id_proof_reviewed_at|date:"d M Y, h:i A" }}
+                                        {% if row.student.id_proof_reviewed_by %}by {{ row.student.id_proof_reviewed_by.name }}{% endif %}
+                                    </div>
+                                {% endif %}
+                                {% if row.student.id_proof_review_notes %}
+                                    <div class="alert alert-light border mb-3">{{ row.student.id_proof_review_notes }}</div>
+                                {% endif %}
+                                <form method="post" class="student-review-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="student_id" value="{{ row.student.id }}">
+                                    <input type="hidden" name="return_status" value="{{ selected_status }}">
+                                    <div class="mb-3">
+                                        <label class="form-label">Review note</label>
+                                        <textarea class="form-control" name="review_notes" rows="4" maxlength="500" placeholder="Add approval remarks or rejection reason">{{ row.student.id_proof_review_notes|default:'' }}</textarea>
+                                        <div class="form-text">A rejection must include a brief reason with at least 10 characters.</div>
+                                    </div>
+                                    {% if row.student.id_proof %}
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <button type="submit" name="action" value="approve" class="btn btn-success rounded-pill px-4">Approve</button>
+                                            <button type="submit" name="action" value="reject" class="btn btn-danger rounded-pill px-4">Reject</button>
+                                        </div>
+                                    {% else %}
+                                        <div class="alert alert-secondary border-0 mb-0">
+                                            Approve and reject actions are available after the student uploads an ID proof.
+                                        </div>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="surface-card">
+            <div class="empty-state">
+                <i class="fas fa-id-card-clip fa-2x mb-3"></i>
+                <div class="fw-bold mb-1">No students match this verification filter.</div>
+                <div>Change the status filter or wait for new registrations to appear in the queue.</div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".student-review-form").forEach((form) => {
+        const notesField = form.querySelector('textarea[name="review_notes"]');
+        if (!notesField) {
+            return;
+        }
+
+        const validateNotes = (submitter) => {
+            notesField.value = notesField.value.trim().replace(/\s+/g, " ");
+
+            if (notesField.value.length > 500) {
+                notesField.setCustomValidity("Review note cannot be longer than 500 characters.");
+                return false;
+            }
+
+            if (submitter && submitter.value === "reject" && notesField.value.length < 10) {
+                notesField.setCustomValidity("Add a rejection reason with at least 10 characters.");
+                return false;
+            }
+
+            notesField.setCustomValidity("");
+            return true;
+        };
+
+        notesField.addEventListener("input", () => validateNotes(null));
+
+        form.addEventListener("submit", (event) => {
+            if (!validateNotes(event.submitter || null)) {
+                event.preventDefault();
+                notesField.reportValidity();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 6
+names: ['book', 'cell phone', 'headphone', 'laptop', 'person', 'tv']
+
+roboflow:
+  workspace: ajay-w9wa3
+  project: online-proctoring-system-x27ou-ywb86
+  version: 2
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/ajay-w9wa3/online-proctoring-system-x27ou-ywb86/dataset/2

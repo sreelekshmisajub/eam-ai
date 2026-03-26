@@ -1,0 +1,370 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule Exam - ExamGuard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .schedule-form {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .exam-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .exam-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .exam-card.selected {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+
+        .rules-section {
+            background: #fff3cd;
+            border: 1px solid #fbbf24;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .rule-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .rule-item input {
+            margin-right: 0.5rem;
+        }
+
+        .form-label {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .rule-item label {
+            color: #333;
+        }
+
+        .exam-card h6 {
+            color: #1e293b;
+            /* Darker blue-gray */
+            font-weight: 600;
+        }
+
+        .exam-card .text-muted {
+            color: #475569 !important;
+            /* Visible gray */
+        }
+
+        h4.mb-3 {
+            color: #1e1b4b;
+            /* Deep Indigo */
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">📘 ExamGuard Teacher</a>
+            <div class="d-flex ms-auto">
+                <span class="navbar-text me-3">Welcome, {{ teacher.name }}</span>
+                <a href="{% url 'home' %}" class="btn btn-outline-light btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>📅 Schedule Exam</h2>
+                    <a href="{% url 'teacher_dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+
+                <div class="schedule-form">
+                    <form id="scheduleExamForm">
+                        <!-- Select Question Paper -->
+                        <div class="mb-4">
+                            <h4 class="mb-3">Select Question Paper</h4>
+                            <div id="questionPapers">
+                                {% for exam in draft_exams %}
+                                <div class="exam-card" onclick="selectExam(this, '{{ exam.id }}', {{ exam.duration }})">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6>{{ exam.exam_name }}</h6>
+                                            <small class="text-muted">Subject: {{ exam.description|default:"General" }}
+                                                | Questions: {{ exam.total_questions }} | Marks: {{ exam.total_questions
+                                                }}</small>
+                                        </div>
+                                        <span
+                                            class="badge {% if exam.status == 'draft' %}bg-secondary{% else %}bg-success{% endif %}">
+                                            {{ exam.get_status_display }}
+                                        </span>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="text-center py-4 text-muted border rounded-3 bg-light">
+                                    <i class="fas fa-file-invoice fs-1 mb-3 opacity-25"></i>
+                                    <p class="mb-0">No draft question papers found.</p>
+                                    <a href="{% url 'create_exam_page' %}" class="btn btn-sm btn-primary mt-2">Create
+                                        New Paper</a>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <input type="hidden" id="selectedExam" name="exam_id" required>
+                        </div>
+
+                        <!-- Schedule Details -->
+                        <div class="mb-4">
+                            <h4 class="mb-3">Schedule Details</h4>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="examDate" class="form-label">Exam Date *</label>
+                                    <input type="date" class="form-control" id="examDate" name="examDate" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="startTime" class="form-label">Start Time *</label>
+                                    <input type="time" class="form-control" id="startTime" name="startTime" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="duration" class="form-label">Duration (minutes) *</label>
+                                    <input type="number" class="form-control" id="duration" name="duration" min="15"
+                                        max="180" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="batch" class="form-label">Batch/Class *</label>
+                                    <select class="form-control" id="batch" name="batch" required>
+                                        <option value="">Select Batch</option>
+                                        <option value="CS-A">CS-A</option>
+                                        <option value="CS-B">CS-B</option>
+                                        <option value="IT-A">IT-A</option>
+                                        <option value="IT-B">IT-B</option>
+                                        <option value="ME-A">ME-A</option>
+                                        <option value="ME-B">ME-B</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Exam Rules -->
+                        <div class="mb-4">
+                            <h4 class="mb-3">Exam Rules & Proctoring Settings</h4>
+                            <div class="rules-section">
+                                <div class="rule-item">
+                                    <input type="checkbox" id="disableNavigation" name="disableNavigation" {% if system_config.tab_switch_detection %}checked{% endif %}>
+                                    <label for="disableNavigation">Disable navigation and tab switching</label>
+                                </div>
+                                <div class="rule-item">
+                                    <input type="checkbox" id="disableCopyPaste" name="disableCopyPaste" {% if system_config.copy_paste_blocking %}checked{% endif %}>
+                                    <label for="disableCopyPaste">Disable copy-paste functionality</label>
+                                </div>
+                                <div class="rule-item">
+                                    <input type="checkbox" id="webcamRequired" name="webcamRequired" {% if system_config.webcam_monitoring %}checked{% endif %}>
+                                    <label for="webcamRequired">Webcam monitoring required</label>
+                                </div>
+                                <div class="rule-item">
+                                    <input type="checkbox" id="audioMonitoring" name="audioMonitoring" {% if system_config.microphone_monitoring %}checked{% endif %}>
+                                    <label for="audioMonitoring">Audio monitoring enabled</label>
+                                </div>
+                                <div class="rule-item">
+                                    <input type="checkbox" id="fullscreenMode" name="fullscreenMode" {% if system_config.fullscreen_required %}checked{% endif %}>
+                                    <label for="fullscreenMode">Force fullscreen mode</label>
+                                </div>
+                                <div class="rule-item">
+                                    <input type="checkbox" id="autoSubmit" name="autoSubmit" {% if system_config.auto_submit %}checked{% endif %}>
+                                    <label for="autoSubmit">Auto-submit on time completion</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Settings -->
+                        <div class="mb-4">
+                            <h4 class="mb-3">Additional Settings</h4>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="maxWarnings" class="form-label">Max Warnings Before Termination</label>
+                                    <input type="number" class="form-control" id="maxWarnings" name="maxWarnings"
+                                        value="{{ system_config.max_warnings }}" min="1" max="20">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="gracePeriod" class="form-label">Grace Period (seconds)</label>
+                                    <input type="number" class="form-control" id="gracePeriod" name="gracePeriod"
+                                        value="{{ system_config.grace_period }}" min="0" max="30">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="examInstructions" class="form-label">Exam Instructions</label>
+                                <textarea class="form-control" id="examInstructions" name="examInstructions" rows="3"
+                                    placeholder="Enter specific instructions for this exam"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary" onclick="saveSchedule()">
+                                <i class="fas fa-save me-2"></i>Save Schedule
+                            </button>
+                            <button type="button" class="btn btn-success" onclick="publishSchedule()">
+                                <i class="fas fa-paper-plane me-2"></i>Publish Schedule
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let selectedExamCard = null;
+
+        function selectExam(card, examId, duration) {
+            // Remove previous selection
+            if (selectedExamCard) {
+                selectedExamCard.classList.remove('selected');
+            }
+
+            // Add selection to current card
+            card.classList.add('selected');
+            selectedExamCard = card;
+
+            // Set hidden input value
+            document.getElementById('selectedExam').value = examId;
+
+            // Auto-fill duration from paper settings
+            document.getElementById('duration').value = duration || 60;
+        }
+
+        function saveOrPublish(publish = false) {
+            if (!validateForm()) return;
+
+            const formData = new FormData();
+            formData.append('exam_id', document.getElementById('selectedExam').value);
+            formData.append('date', document.getElementById('examDate').value);
+            formData.append('time', document.getElementById('startTime').value);
+            formData.append('duration', document.getElementById('duration').value);
+            formData.append('batch', document.getElementById('batch').value);
+            formData.append('instructions', document.getElementById('examInstructions').value);
+            formData.append('max_warnings', document.getElementById('maxWarnings').value);
+            formData.append('grace_period', document.getElementById('gracePeriod').value);
+            formData.append('cooldown', '3');
+            formData.append('publish', publish ? 'true' : 'false');
+            formData.append('rules', JSON.stringify({
+                disable_navigation: document.getElementById('disableNavigation').checked,
+                disable_copy_paste: document.getElementById('disableCopyPaste').checked,
+                webcam_required: document.getElementById('webcamRequired').checked,
+                audio_monitoring: document.getElementById('audioMonitoring').checked,
+                fullscreen_mode: document.getElementById('fullscreenMode').checked,
+                auto_submit: document.getElementById('autoSubmit').checked
+            }));
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            fetch("{% url 'schedule_exam' %}", {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.href = "{% url 'teacher_dashboard' %}";
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while scheduling the exam.');
+                });
+        }
+
+        function saveSchedule() {
+            saveOrPublish(false);
+        }
+
+        function publishSchedule() {
+            saveOrPublish(true);
+        }
+
+        function validateForm() {
+            if (!document.getElementById('selectedExam').value) {
+                alert('Please select a question paper');
+                return false;
+            }
+
+            if (!document.getElementById('examDate').value) {
+                alert('Please select exam date');
+                return false;
+            }
+
+            if (!document.getElementById('startTime').value) {
+                alert('Please select start time');
+                return false;
+            }
+
+            if (!document.getElementById('batch').value) {
+                alert('Please select batch/class');
+                return false;
+            }
+
+            return true;
+        }
+
+        function collectFormData() {
+            return {
+                exam_id: document.getElementById('selectedExam').value,
+                exam_date: document.getElementById('examDate').value,
+                start_time: document.getElementById('startTime').value,
+                duration: parseInt(document.getElementById('duration').value),
+                batch: document.getElementById('batch').value,
+                rules: {
+                    disable_navigation: document.getElementById('disableNavigation').checked,
+                    disable_copy_paste: document.getElementById('disableCopyPaste').checked,
+                    webcam_required: document.getElementById('webcamRequired').checked,
+                    audio_monitoring: document.getElementById('audioMonitoring').checked,
+                    fullscreen_mode: document.getElementById('fullscreenMode').checked,
+                    auto_submit: document.getElementById('autoSubmit').checked
+                },
+                proctoring_settings: {
+                    max_warnings: parseInt(document.getElementById('maxWarnings').value),
+                    grace_period: parseInt(document.getElementById('gracePeriod').value)
+                },
+                instructions: document.getElementById('examInstructions').value
+            };
+        }
+
+        // Set minimum date to today
+        document.addEventListener('DOMContentLoaded', function () {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('examDate').setAttribute('min', today);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,117 @@
+{% extends "teacher_base.html" %}
+
+{% block content %}
+<div class="grid-two">
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Profile Details</h3>
+                <p class="section-note">Only the allowed teacher fields can be updated here. Admin-assigned email remains read-only.</p>
+            </div>
+        </div>
+        <div class="card-body-tight">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="profile">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Full name</label>
+                    <input type="text" class="form-control" name="name" value="{{ teacher.name }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email</label>
+                    <input type="email" class="form-control" value="{{ teacher.email }}" disabled>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Phone</label>
+                    <input type="text" class="form-control" name="phone" value="{{ teacher.phone|default_if_none:'' }}" placeholder="Add contact number">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Subjects</label>
+                    <textarea class="form-control" name="subjects" rows="4" placeholder="Comma-separated subjects">{{ teacher.subjects }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Save profile changes</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="surface-card">
+        <div class="section-head">
+            <div>
+                <h3 class="section-title">Change Password</h3>
+                <p class="section-note">Use your current password, then set a stronger one that satisfies the system rules.</p>
+            </div>
+        </div>
+        <div class="card-body-tight">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="password">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Current password</label>
+                    <div class="password-toggle-group">
+                        <input type="password" class="form-control" name="current_password" required>
+                        <button type="button" class="password-toggle" aria-label="Show password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">New password</label>
+                    <div class="password-toggle-group">
+                        <input type="password" class="form-control" name="new_password" required>
+                        <button type="button" class="password-toggle" aria-label="Show password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Confirm new password</label>
+                    <div class="password-toggle-group">
+                        <input type="password" class="form-control" name="confirm_password" required>
+                        <button type="button" class="password-toggle" aria-label="Show password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Update password</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card mt-4">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Assigned Identity</h3>
+            <p class="section-note">Reference details synced from the Exam Cell teacher account.</p>
+        </div>
+    </div>
+    <div class="card-body-tight">
+        <div class="grid-three">
+            <div class="list-row">
+                <div class="small muted-copy">Teacher name</div>
+                <div class="fw-bold mt-1">{{ teacher.name }}</div>
+            </div>
+            <div class="list-row">
+                <div class="small muted-copy">Employee ID</div>
+                <div class="fw-bold mt-1">{{ teacher.employee_id }}</div>
+            </div>
+            <div class="list-row">
+                <div class="small muted-copy">Department</div>
+                <div class="fw-bold mt-1">{{ teacher.department.name|default:"General" }}</div>
+            </div>
+            <div class="list-row">
+                <div class="small muted-copy">Email</div>
+                <div class="fw-bold mt-1">{{ teacher.email }}</div>
+            </div>
+            <div class="list-row">
+                <div class="small muted-copy">Created on</div>
+                <div class="fw-bold mt-1">{{ teacher.created_at|date:"M d, Y" }}</div>
+            </div>
+            <div class="list-row">
+                <div class="small muted-copy">Account status</div>
+                <div class="fw-bold mt-1">{% if teacher.is_active %}Active{% else %}Inactive{% endif %}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

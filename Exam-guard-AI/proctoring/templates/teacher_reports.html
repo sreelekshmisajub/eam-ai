@@ -1,0 +1,87 @@
+{% extends "teacher_base.html" %}
+
+{% block content %}
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#edf7ff; color:#2563eb;">
+            <i class="fas fa-file-csv"></i>
+        </div>
+        <p class="metric-number">{{ completed_attempts|length }}</p>
+        <p class="metric-label">Recent completed attempts</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#eefbf4; color:#149c63;">
+            <i class="fas fa-chart-line"></i>
+        </div>
+        <p class="metric-number">{{ average_score }}%</p>
+        <p class="metric-label">Average score in report scope</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fde7e7; color:#d45454;">
+            <i class="fas fa-shield-halved"></i>
+        </div>
+        <p class="metric-number">{{ malpractice_total }}</p>
+        <p class="metric-label">Malpractice alerts in report scope</p>
+    </div>
+</div>
+
+<div class="surface-card mb-4">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Report Exports</h3>
+            <p class="section-note">Download teacher-level result, malpractice, and performance summaries as CSV files.</p>
+        </div>
+    </div>
+    <div class="card-body-tight">
+        <div class="page-actions">
+            <a class="btn btn-primary" href="{% url 'teacher_export_results_report' %}">Download results</a>
+            <a class="btn btn-outline-primary" href="{% url 'teacher_export_malpractice_report' %}">Download malpractice log</a>
+            <a class="btn btn-soft" href="{% url 'teacher_export_performance_report' %}">Download performance summary</a>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Recent Report Rows</h3>
+            <p class="section-note">Preview of the latest completed attempts that feed the exported reports.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Exam</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Completed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attempt in completed_attempts %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ attempt.student.name }}</div>
+                                <div class="small muted-copy">{{ attempt.student.student_id|default:attempt.student.email }}</div>
+                            </td>
+                            <td>{{ attempt.exam_name }}</td>
+                            <td>{{ attempt.department.name|default:attempt.student.department.name|default:"General" }}</td>
+                            <td>{{ attempt.get_status_display }}</td>
+                            <td>{{ attempt.percentage_score|default:0 }}%</td>
+                            <td>{{ attempt.completed_at|default:"-" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No completed attempts are available for reporting yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "teacher_base.html" %}
+
+{% block extra_scripts %}
+<script>
+    function updatePaperDetails() {
+        const select = document.getElementById('selected-paper-id');
+        const option = select.options[select.selectedIndex];
+        
+        if (option && option.value) {
+            document.getElementById('schedule-duration').value = option.dataset.duration || 60;
+            document.getElementById('schedule-department').value = option.dataset.departmentId || '';
+            document.getElementById('schedule-instructions').value = option.dataset.instructions || '';
+        } else {
+            // Reset if no paper selected
+            document.getElementById('schedule-duration').value = 60;
+            document.getElementById('schedule-department').value = '';
+            document.getElementById('schedule-instructions').value = '';
+        }
+    }
+
+    function scheduleExam(publish) {
+        const formData = new FormData();
+        const selectedPaper = document.getElementById('selected-paper-id').value;
+        if (!selectedPaper) {
+            alert('Select a question paper before scheduling.');
+            return;
+        }
+
+        formData.append('exam_id', selectedPaper);
+        formData.append('date', document.getElementById('schedule-date').value);
+        formData.append('time', document.getElementById('schedule-time').value);
+        formData.append('duration', document.getElementById('schedule-duration').value);
+        formData.append('batch', document.getElementById('schedule-batch').value);
+        formData.append('section', document.getElementById('schedule-section').value);
+        formData.append('instructions', document.getElementById('schedule-instructions').value);
+        formData.append('department_id', document.getElementById('schedule-department').value);
+        formData.append('max_warnings', document.getElementById('schedule-max-warnings').value);
+        formData.append('grace_period', document.getElementById('schedule-grace-period').value);
+        formData.append('cooldown', document.getElementById('schedule-cooldown').value);
+        formData.append('publish', publish ? 'true' : 'false');
+        formData.append('rules', JSON.stringify({
+            disable_navigation: document.getElementById('rule-navigation').checked,
+            disable_copy_paste: document.getElementById('rule-copy').checked,
+            webcam_required: document.getElementById('rule-webcam').checked,
+            audio_monitoring: document.getElementById('rule-audio').checked,
+            fullscreen_mode: document.getElementById('rule-fullscreen').checked,
+            auto_submit: document.getElementById('rule-auto-submit').checked
+        }));
+        formData.append('csrfmiddlewaretoken', document.getElementById('schedule-csrf-token').value);
+
+        fetch("{% url 'schedule_exam' %}", {
+            method: "POST",
+            body: formData
+        })
+        .then((response) => response.json())
+        .then((payload) => {
+            if (!payload.success) {
+                alert(payload.error || 'Unable to schedule the exam.');
+                return;
+            }
+            alert(payload.message);
+            window.location.href = "{% url 'teacher_exam_control' %}";
+        })
+        .catch(() => alert('Unable to save the schedule right now.'));
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('schedule-date').setAttribute('min', today);
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h3 class="section-title">Schedule Configuration</h3>
+                    <p class="section-note">Configure date, duration, and rules for your question paper.</p>
+                </div>
+            </div>
+            <div class="card-body-tight">
+                {% csrf_token %}
+                <input type="hidden" id="schedule-csrf-token" value="{{ csrf_token }}">
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Select Question Paper</label>
+                    <select class="form-select form-select-lg" id="selected-paper-id" required onchange="updatePaperDetails()">
+                        <option value="">-- Choose a Question Paper --</option>
+                        {% for exam in draft_exams %}
+                            <option value="{{ exam.id }}" 
+                                    data-paper-name="{{ exam.exam_name|escape }}"
+                                    data-duration="{{ exam.duration }}"
+                                    data-department-id="{{ exam.department.id|default:'' }}"
+                                    data-instructions="{{ exam.instructions|default_if_none:''|escape }}">
+                                {{ exam.exam_name }} ({{ exam.total_questions }} qns | {{ exam.duration }} min)
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <div class="small muted-copy mt-1">Select one of your created question papers to schedule for students.</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Exam date</label>
+                        <input type="date" class="form-control" id="schedule-date">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Start time</label>
+                        <input type="time" class="form-control" id="schedule-time">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Duration (minutes)</label>
+                        <input type="number" class="form-control" id="schedule-duration" min="15" value="60">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Batch / class</label>
+                        <input type="text" class="form-control" id="schedule-batch" placeholder="CSE-A / Semester 6">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Section</label>
+                        <select class="form-select" id="schedule-section">
+                            <option value="">No section</option>
+                            <option value="A">Section A</option>
+                            <option value="B">Section B</option>
+                            <option value="C">Section C</option>
+                            <option value="D">Section D</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Department</label>
+                        <select class="form-select" id="schedule-department">
+                            <option value="">Use paper department</option>
+                            {% for department in departments %}
+                                <option value="{{ department.id }}">{{ department.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-semibold">Max warnings</label>
+                        <input type="number" class="form-control" id="schedule-max-warnings" min="1" value="{{ system_config.max_warnings }}">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-semibold">Grace period</label>
+                        <input type="number" class="form-control" id="schedule-grace-period" min="0" value="{{ system_config.grace_period }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-semibold">Cooldown between alerts</label>
+                        <input type="number" class="form-control" id="schedule-cooldown" min="0" value="{{ system_config.cooldown }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Instructions</label>
+                    <textarea class="form-control" id="schedule-instructions" rows="3" placeholder="Exam-day instructions for students"></textarea>
+                </div>
+
+                <div class="list-row mb-4 bg-light p-3 rounded shadow-sm">
+                    <div class="fw-bold mb-3">AI Monitoring safeguards</div>
+                    <div class="row">
+                        <div class="col-md-6 mb-2"><label><input id="rule-navigation" type="checkbox" {% if system_config.tab_switch_detection %}checked{% endif %}> No tab switching</label></div>
+                        <div class="col-md-6 mb-2"><label><input id="rule-copy" type="checkbox" {% if system_config.copy_paste_blocking %}checked{% endif %}> No copy-paste</label></div>
+                        <div class="col-md-6 mb-2"><label><input id="rule-webcam" type="checkbox" {% if system_config.webcam_monitoring %}checked{% endif %}> Camera mandatory</label></div>
+                        <div class="col-md-6 mb-2"><label><input id="rule-audio" type="checkbox" {% if system_config.microphone_monitoring %}checked{% endif %}> Audio monitoring</label></div>
+                        <div class="col-md-6 mb-2"><label><input id="rule-fullscreen" type="checkbox" {% if system_config.fullscreen_required %}checked{% endif %}> Fullscreen required</label></div>
+                        <div class="col-md-6 mb-2"><label><input id="rule-auto-submit" type="checkbox" {% if system_config.auto_submit %}checked{% endif %}> Auto-submit at time end</label></div>
+                    </div>
+                </div>
+
+                <div class="page-actions mt-4 pt-3 border-top">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2" onclick="scheduleExam(false)">Save as draft</button>
+                    <button type="button" class="btn btn-primary px-4 py-2" onclick="scheduleExam(true)">Schedule and publish</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

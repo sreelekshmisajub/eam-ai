@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Question</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container {
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin: 50px auto;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            font-weight: 700;
+            margin-bottom: 30px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .form-control,
+        .form-select {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            padding: 15px;
+            font-weight: 600;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .question-type-info {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2><i class="fas fa-plus-circle me-2"></i>Add New Question</h2>
+
+        <div class="question-type-info">
+            <strong><i class="fas fa-info-circle me-1"></i>Question Format:</strong>
+            <ul class="mb-0 mt-2">
+                <li><strong>MCQ only:</strong> Each question must include 4 options and one correct answer.</li>
+                <li><strong>Auto evaluation:</strong> Students are graded directly from the selected option.</li>
+            </ul>
+        </div>
+
+        <form id="question-form" method="POST">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label for="question_text" class="form-label">Question Text</label>
+                <textarea class="form-control" id="question_text" name="question_text" rows="4" required></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Question Type</label>
+                <input type="text" class="form-control" value="Multiple Choice Question (MCQ)" disabled>
+                <input type="hidden" id="question_type" name="question_type" value="mcq">
+            </div>
+
+            <div id="mcq_options" class="mb-3">
+                <label class="form-label">Options</label>
+                <input type="text" class="form-control mb-2" name="option_a" placeholder="Option A" required>
+                <input type="text" class="form-control mb-2" name="option_b" placeholder="Option B" required>
+                <input type="text" class="form-control mb-2" name="option_c" placeholder="Option C" required>
+                <input type="text" class="form-control mb-2" name="option_d" placeholder="Option D" required>
+            </div>
+
+            <div id="correct_answer" class="mb-3">
+                <label for="correct_answer_input" class="form-label">Correct Answer</label>
+                <input type="text" class="form-control" id="correct_answer_input" name="correct_answer" required>
+                <div class="form-text">
+                    <span id="answer_hint">For MCQ: Enter the option letter (A, B, C, or D)</span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="difficulty" class="form-label">Difficulty Level</label>
+                <select class="form-select" id="difficulty" name="difficulty" required>
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="marks" class="form-label">Marks</label>
+                <input type="number" class="form-control" id="marks" name="marks" value="1" min="1" max="10" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save me-2"></i>Add Question
+            </button>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById("correct_answer_input").addEventListener("input", function () {
+            this.value = this.value.toUpperCase().replace(/[^ABCD]/g, "").slice(0, 1);
+        });
+
+        // Handle form submission with AJAX
+        document.getElementById("question-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+
+            fetch("{% url 'add_question' exam.id %}", {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        this.reset();
+                        document.getElementById("question_type").dispatchEvent(new Event("change"));
+                    } else {
+                        alert("Error: " + (data.error || "Failed to add question"));
+                    }
+                })
+                .catch(err => {
+                    console.error("Error:", err);
+                    alert("An error occurred. Check console.");
+                });
+        });
+    </script>
+</body>
+
+</html>

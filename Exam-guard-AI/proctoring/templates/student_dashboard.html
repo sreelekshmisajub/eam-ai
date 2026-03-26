@@ -1,0 +1,218 @@
+{% extends "student_base.html" %}
+
+{% block content %}
+{% if not verification_status.can_take_exams %}
+<div class="alert alert-{% if verification_status.level == 'danger' %}danger{% elif verification_status.level == 'warning' %}warning{% else %}secondary{% endif %} border-0 mb-4">
+    <strong>Exam access locked:</strong> {{ verification_status.message }}
+    <a href="{% url 'student_profile' %}" class="btn btn-sm btn-outline-dark rounded-pill ms-2 px-3">Open profile</a>
+</div>
+{% endif %}
+
+<div class="metric-grid mb-4">
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#e8f2ff;color:#1170d6;"><i class="fas fa-file-pen"></i></div>
+        <p class="metric-number">{{ nav_stats.available }}</p>
+        <p class="metric-label">Eligible exams</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fff4dd;color:#ba7a10;"><i class="fas fa-calendar-alt"></i></div>
+        <p class="metric-number">{{ nav_stats.upcoming }}</p>
+        <p class="metric-label">Upcoming exams</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#def6ea;color:#138757;"><i class="fas fa-play-circle"></i></div>
+        <p class="metric-number">{{ nav_stats.ongoing }}</p>
+        <p class="metric-label">Active attempts</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#eef2f7;color:#526173;"><i class="fas fa-clock-rotate-left"></i></div>
+        <p class="metric-number">{{ completed_count }}</p>
+        <p class="metric-label">Completed exams</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#e8f2ff;color:#1170d6;"><i class="fas fa-chart-line"></i></div>
+        <p class="metric-number">{{ average_score }}%</p>
+        <p class="metric-label">Average score</p>
+    </div>
+    <div class="surface-card metric-card">
+        <div class="metric-icon" style="background:#fde5e5;color:#c84e4e;"><i class="fas fa-triangle-exclamation"></i></div>
+        <p class="metric-number">{{ nav_stats.warnings }}</p>
+        <p class="metric-label">Warning alerts</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="surface-card mb-4">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Current Exam Activity</h2>
+                    <p class="section-note">Resume ongoing attempts or start exams that are currently live.</p>
+                </div>
+                <a href="{% url 'student_exams' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Open exam list</a>
+            </div>
+            <div class="p-4 pt-3">
+                {% if ongoing_attempts %}
+                    <div class="list-stack mb-3">
+                        {% for attempt in ongoing_attempts %}
+                            <div class="list-row">
+                                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                                    <div>
+                                        <div class="fw-bold">{{ attempt.exam_name }}</div>
+                                        <div class="text-muted small">{{ attempt.department.name|default:"General" }} · {{ attempt.teacher.name|default:"Exam Cell" }}</div>
+                                        <div class="text-muted small mt-2">Attempt started {{ attempt.started_at|date:"d M Y, h:i A" }}</div>
+                                    </div>
+                                    <a href="{% url 'student_exam_start' attempt.id %}" class="btn btn-danger rounded-pill px-3">Resume Attempt</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if live_exams %}
+                    <div class="list-stack">
+                        {% for row in live_exams|slice:":3" %}
+                            <div class="list-row">
+                                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                                    <div>
+                                        <span class="status-pill success mb-2">{{ row.status_label }}</span>
+                                        <div class="fw-bold fs-5">{{ row.paper.exam_name }}</div>
+                                        <div class="text-muted">{{ row.paper.description|default:"Secure online examination" }}</div>
+                                        <div class="text-muted small mt-2">{{ row.department_name }} · {{ row.teacher_name }} · {{ row.paper.duration }} minutes</div>
+                                    </div>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <a href="{% url 'student_exam_instructions' row.paper.id %}" class="btn btn-outline-primary rounded-pill px-3">Instructions</a>
+                                        {% if verification_status.can_take_exams %}
+                                            <a href="{% url 'student_exam_verify' row.paper.id %}" class="btn btn-primary rounded-pill px-3">Verify & Start</a>
+                                        {% else %}
+                                            <a href="{% url 'student_profile' %}" class="btn btn-outline-secondary rounded-pill px-3">Verification Required</a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% elif not ongoing_attempts %}
+                    <div class="empty-state">
+                        <i class="fas fa-hourglass-half fs-2 mb-3"></i>
+                        <div class="fw-semibold mb-1">No live exams right now</div>
+                           <!--<div>Upcoming exams and recent results will keep appearing here.</div> -->
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Upcoming Exams</h2>
+                     <!--<p class="section-note">Scheduled exams for your department or general pool.</p>  -->
+                </div>
+                <a href="{% url 'student_exams' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">View all</a>
+            </div>
+            <div class="table-shell">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Exam</th>
+                                <th>Schedule</th>
+                                <th>Department</th>
+                                <th>Rules</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in upcoming_exams|slice:":6" %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ row.paper.exam_name }}</div>
+                                        <div class="small text-muted">{{ row.paper.description|default:"Online examination" }}</div>
+                                    </td>
+                                    <td>{{ row.start_label }}</td>
+                                    <td>{{ row.department_name }}</td>
+                                    <td class="small text-muted">{{ row.rules_summary|join:", " }}</td>
+                                    <td class="text-end"><a href="{% url 'student_exam_instructions' row.paper.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View</a></td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">No upcoming exams are scheduled for your profile yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="surface-card mb-4">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Recent Results</h2>
+                    <!-- <p class="section-note">Latest evaluated exam attempts.</p> -->
+                </div>
+                <a href="{% url 'student_results' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Results</a>
+            </div>
+            <div class="p-4 pt-3">
+                {% if recent_results %}
+                    <div class="list-stack">
+                        {% for exam in recent_results %}
+                            <div class="list-row">
+                                <div class="d-flex justify-content-between align-items-start gap-3">
+                                    <div>
+                                        <div class="fw-bold">{{ exam.exam_name }}</div>
+                                        <div class="text-muted small">{{ exam.correct_answers }}/{{ exam.total_questions }} correct</div>
+                                    </div>
+                                    <span class="status-pill {% if exam.percentage_score >= 40 %}success{% else %}danger{% endif %}">{{ exam.percentage_score|default:0 }}%</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <i class="fas fa-square-poll-vertical fs-2 mb-3"></i>
+                        <div>No results published yet.</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="surface-card">
+            <div class="section-head">
+                <div>
+                    <h2 class="section-title">Notifications</h2>
+                    <!-- <p class="section-note">Exam reminders, results, and warning alerts.</p> -->
+                </div>
+                <a href="{% url 'student_notifications' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">All alerts</a>
+            </div>
+            <div class="p-4 pt-3">
+                {% if portal_notifications %}
+                    <div class="list-stack">
+                        {% for item in portal_notifications %}
+                            <div class="list-row">
+                                <div class="d-flex justify-content-between align-items-start gap-3">
+                                    <div>
+                                        <div class="fw-bold">{{ item.title }}</div>
+                                        <div class="text-muted small mt-1">{{ item.message }}</div>
+                                    </div>
+                                    <span class="status-pill {% if item.level == 'success' %}success{% elif item.level == 'warning' %}warning{% elif item.level == 'danger' %}danger{% elif item.level == 'primary' %}primary{% else %}neutral{% endif %}">
+                                        {{ item.kind|title }}
+                                    </span>
+                                </div>
+                                <div class="small text-muted mt-2">{{ item.timestamp|date:"d M Y, h:i A" }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state py-4">
+                        <i class="fas fa-bell-slash fs-2 mb-3"></i>
+                        <div>No notifications right now.</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

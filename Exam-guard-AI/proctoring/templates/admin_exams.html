@@ -1,0 +1,158 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="surface-card h-100">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Ongoing Exam Attempts</h2>
+                    <p class="section-note">Students currently inside active proctored sessions.</p>
+                </div>
+            </div>
+            <div class="table-shell">
+                <div class="table-responsive">
+                    <table class="table table-admin">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Exam</th>
+                                <th>Teacher</th>
+                                <th>Started</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attempt in ongoing_attempts %}
+                            <tr>
+                                <td>{{ attempt.student.name }}</td>
+                                <td>{{ attempt.exam_name }}</td>
+                                <td>{{ attempt.teacher.name|default:"Not assigned" }}</td>
+                                <td>{{ attempt.started_at|default:attempt.created_at }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No live student attempts at the moment.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="surface-card h-100">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Exam Monitoring Summary</h2>
+                    <p class="section-note">Review scheduled papers and how each one is performing.</p>
+                </div>
+            </div>
+            <div class="table-shell">
+                <div class="table-responsive">
+                    <table class="table table-admin">
+                        <thead>
+                            <tr>
+                                <th>Exam</th>
+                                <th>Teacher</th>
+                                <th>Status</th>
+                                <th>Attempts</th>
+                                <th>Alerts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in exam_rows|slice:":8" %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ row.paper.exam_name }}</div>
+                                    <div class="text-muted small">
+                                        {% if row.paper.date %}{{ row.paper.date }}{% endif %}
+                                        {% if row.paper.time %} at {{ row.paper.time }}{% endif %}
+                                    </div>
+                                </td>
+                                <td>{{ row.teacher_name }}</td>
+                                <td>
+                                    <span class="status-pill {% if row.paper.status == 'published' %}success{% elif row.paper.status == 'draft' %}neutral{% else %}warning{% endif %}">
+                                        {{ row.paper.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ row.attempt_count }}</td>
+                                <td>{{ row.alerts }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="empty-state">No exams are configured yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card">
+    <div class="section-header">
+        <div>
+            <h2 class="section-title">Institution Exam Registry</h2>
+            <p class="section-note">Central list of all papers, schedules, participation, and exam health.</p>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table table-admin">
+                <thead>
+                    <tr>
+                        <th>Exam</th>
+                        <th>Department</th>
+                        <th>Teacher</th>
+                        <th>Schedule</th>
+                        <th>Status</th>
+                        <th>Attempts</th>
+                        <th>Completed</th>
+                        <th>Active</th>
+                        <th>Avg Score</th>
+                        <th>Alerts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in exam_rows %}
+                    <tr>
+                        <td class="fw-bold">{{ row.paper.exam_name }}</td>
+                        <td>{{ row.department_name }}</td>
+                        <td>{{ row.teacher_name }}</td>
+                        <td>
+                            {% if row.paper.date %}
+                            <div>{{ row.paper.date }}</div>
+                            <div class="text-muted small">{{ row.paper.time|default:"Time not set" }}</div>
+                            {% else %}
+                            <span class="text-muted">Not scheduled</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-pill {% if row.paper.status == 'published' %}success{% elif row.paper.status == 'draft' %}neutral{% elif row.paper.status == 'completed' %}success{% else %}warning{% endif %}">
+                                {{ row.paper.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ row.attempt_count }}</td>
+                        <td>{{ row.completed_count }}</td>
+                        <td>{{ row.active_count }}</td>
+                        <td>{{ row.avg_score }}%</td>
+                        <td>
+                            <span class="status-pill {% if row.alerts > 10 %}danger{% elif row.alerts > 0 %}warning{% else %}success{% endif %}">
+                                {{ row.alerts }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="empty-state">No exam registry entries are available yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

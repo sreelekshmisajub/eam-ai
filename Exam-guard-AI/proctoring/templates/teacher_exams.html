@@ -1,0 +1,51 @@
+{% extends "teacher_base.html" %}
+
+{% block content %}
+<div class="surface-card">
+    <div class="section-head">
+        <div>
+            <h3 class="section-title">Exam Library</h3>
+            <p class="section-note">Compatibility view for the teacher paper library and its attempt statistics.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-soft btn-sm" href="{% url 'create_exam' %}">Create paper</a>
+            <a class="btn btn-soft btn-sm" href="{% url 'teacher_exam_control' %}">Open exam control</a>
+        </div>
+    </div>
+    <div class="table-shell">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Paper</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Attempts</th>
+                        <th>Live</th>
+                        <th>Average</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ exam.paper.exam_name }}</div>
+                                <div class="small muted-copy">{{ exam.paper.total_questions }} questions | {{ exam.paper.duration }} min</div>
+                            </td>
+                            <td>{{ exam.paper.department.name|default:teacher.department.name|default:"General" }}</td>
+                            <td>{{ exam.paper.get_status_display }}</td>
+                            <td>{{ exam.attempt_count }}</td>
+                            <td>{{ exam.active_count }}</td>
+                            <td>{{ exam.avg_score }}%</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No teacher papers are available yet.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        body {
+            background: #f4f6f9;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .form-container {
+            max-width: 520px;
+            margin: 80px auto;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            border: none;
+            overflow: hidden;
+        }
+        .card-header {
+            background: #2563eb;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 16px 16px 0 0;
+            border: none;
+        }
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        .form-control {
+            background: #fff;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px;
+            width: 100%;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+        .form-label {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+            font-size: 0.9rem;
+        }
+        .camera-box {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .camera-box .form-label {
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: #374151;
+        }
+        #camera {
+            width: 100%;
+            max-width: 300px;
+            height: 225px;
+            border-radius: 8px;
+            margin: 0 auto;
+            display: block;
+            border: 1px solid #d1d5db;
+        }
+        .btn-primary {
+            background: #2563eb;
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        .btn-success {
+            background: #2563eb;
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .btn-success:hover {
+            background: #1d4ed8;
+        }
+        .alert {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(220, 53, 69, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .card-footer {
+            background: rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            text-align: center;
+            border-radius: 0 0 20px 20px;
+        }
+        .img-thumbnail {
+            max-width: 200px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            border: 2px solid #00ff88;
+        }
+    </style>
+    {% include "includes/password_toggle_styles.html" %}
+</head>
+<body>
+    <div class="container mt-3">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div class="container">
+        <div class="card shadow-lg form-container">
+            <div class="card-header text-center bg-primary text-white">
+                <h2>Student Registration</h2>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="registration-form">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Name:</label>
+                        <input type="text" id="name" name="name" class="form-control" placeholder="Enter your name" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email:</label>
+                        <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Address:</label>
+                        <textarea id="address" name="address" class="form-control" placeholder="Enter your address" required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="location" class="form-label">
+                            <i class="fas fa-map-marker-alt"></i> Location
+                        </label>
+                        <input type="text" id="location" name="location" class="form-control" placeholder="Enter your location" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password:</label>
+                        <div class="password-toggle-group">
+                            <input type="password" id="password" name="password" class="form-control" 
+                                   placeholder="Create a password" required minlength="8" 
+                                   pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" aria-describedby="passwordHelp">
+                            <button type="button" class="password-toggle" aria-label="Show password">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <div id="passwordHelp" class="form-text">
+                            Password must be at least 8 characters and include uppercase, lowercase, and numbers.
+                        </div>
+                        <div id="password-strength" class="form-text mt-2"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="camera-box text-center">
+                            <label class="form-label">
+                                <i class="fas fa-camera"></i> Photo Capture
+                            </label>
+                            <small class="text-muted d-block mb-3">
+                                Camera access required for identity verification
+                            </small>
+                            <div id="camera"></div>
+                            <button type="button" id="capture-btn" class="btn btn-secondary mt-3">Enable Camera</button>
+                            <input type="hidden" id="photo-data" name="photo_data">
+                            <div id="photo-preview" class="mt-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-map-marker-alt"></i> Location detected automatically for exam integrity.
+                        </small>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">Register</button>
+                </form>
+            </div>
+            <div class="card-footer text-center text-muted">
+                <small>&copy; 2025 Registration Portal</small>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/webcamjs/1.0.26/webcam.min.js"></script>
+    {% include "includes/password_toggle_script.html" %}
+    <script>
+        // Wait for DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Password strength checker
+            function checkPasswordStrength(password) {
+                const strengthDiv = document.getElementById('password-strength');
+                let strength = 0;
+                let feedback = '';
+                
+                if (password.length >= 8) strength++;
+                if (password.match(/[a-z]+/)) strength++;
+                if (password.match(/[A-Z]+/)) strength++;
+                if (password.match(/[0-9]+/)) strength++;
+                if (password.match(/[$@#&!]+/)) strength++;
+                
+                switch(strength) {
+                    case 0:
+                    case 1:
+                        feedback = '<span class="text-danger">Weak password</span>';
+                        break;
+                    case 2:
+                    case 3:
+                        feedback = '<span class="text-warning">Medium strength</span>';
+                        break;
+                    case 4:
+                    case 5:
+                        feedback = '<span class="text-success">Strong password</span>';
+                        break;
+                }
+                
+                strengthDiv.innerHTML = feedback;
+            }
+
+            // Add password strength listener
+            const passwordInput = document.getElementById('password');
+            if (passwordInput) {
+                passwordInput.addEventListener('input', function() {
+                    checkPasswordStrength(this.value);
+                });
+            }
+
+            // Initialize webcam settings
+            Webcam.set({
+                width: 300,
+                height: 225,
+                image_format: 'jpeg',
+                jpeg_quality: 90
+            });
+
+            // Don't auto-start camera, wait for user action
+            let cameraStarted = false;
+            const captureBtn = document.getElementById('capture-btn');
+            
+            if (captureBtn) {
+                captureBtn.addEventListener('click', function() {
+                    if (!cameraStarted) {
+                        try {
+                            Webcam.attach('#camera');
+                            cameraStarted = true;
+                            this.textContent = 'Capture Photo';
+                            this.classList.remove('btn-secondary');
+                            this.classList.add('btn-primary');
+                        } catch (error) {
+                            console.error('Error attaching webcam:', error);
+                            alert('Unable to access camera. Please ensure camera permissions are granted.');
+                        }
+                    } else {
+                        try {
+                            Webcam.snap(function (data_uri) {
+                                document.getElementById('photo-data').value = data_uri;
+                                document.getElementById('photo-preview').innerHTML = 
+                                    `<img src="${data_uri}" class="img-thumbnail" style="max-width: 200px; border: 2px solid #2563eb;">`;
+                            });
+                        } catch (error) {
+                            console.error('Error capturing photo:', error);
+                            alert('Unable to capture photo. Please try again.');
+                        }
+                    }
+                });
+            }
+
+            // Get candidate location
+            let candidateLocation = null;
+
+            // Function to get user's location
+            function getLocation() {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            candidateLocation = {
+                                latitude: position.coords.latitude,
+                                longitude: position.coords.longitude,
+                                accuracy: position.coords.accuracy
+                            };
+                            
+                            // Update location field
+                            const locationInput = document.getElementById('location');
+                            if (locationInput) {
+                                locationInput.value = 
+                                    `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
+                            }
+                            
+                            console.log('Location captured:', candidateLocation);
+                        },
+                        (error) => {
+                            console.error('Error getting location:', error);
+                            let errorMessage = '';
+                            switch(error.code) {
+                                case error.PERMISSION_DENIED:
+                                    errorMessage = "Location permission is required for registration.";
+                                    break;
+                                case error.POSITION_UNAVAILABLE:
+                                    errorMessage = "Location information is unavailable.";
+                                    break;
+                                case error.TIMEOUT:
+                                    errorMessage = "Location request timed out.";
+                                    break;
+                                default:
+                                    errorMessage = "An unknown error occurred.";
+                            }
+                            
+                            // Show error message to user
+                            alert(errorMessage);
+                            
+                            candidateLocation = {
+                                latitude: null,
+                                longitude: null,
+                                accuracy: 0
+                            };
+                            
+                            // Disable form submission if location is required
+                            const submitBtn = document.querySelector('#registration-form button[type="submit"]');
+                            if (submitBtn) {
+                                submitBtn.disabled = true;
+                            }
+                        }
+                    );
+                } else {
+                    console.log('Geolocation not supported');
+                    candidateLocation = {
+                        latitude: null,
+                        longitude: null,
+                        accuracy: 0
+                    };
+                }
+            }
+
+            // Get location on page load
+            getLocation();
+
+            // Prevent duplicate submissions
+            const registrationForm = document.getElementById('registration-form');
+            if (registrationForm) {
+                registrationForm.addEventListener('submit', function (e) {
+                    // Add location data to form before submission
+                    const locationInput = document.getElementById('location');
+                    if (locationInput && candidateLocation) {
+                        // Create hidden input for location data
+                        const locationDataInput = document.createElement('input');
+                        locationDataInput.type = 'hidden';
+                        locationDataInput.name = 'location_data';
+                        locationDataInput.value = JSON.stringify(candidateLocation);
+                        this.appendChild(locationDataInput);
+                    }
+                    
+                    const submitBtn = this.querySelector('button[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
